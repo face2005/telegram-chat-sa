@@ -1,0 +1,142 @@
+/* Форма [telegram_sa_form]. Цвета и шрифт наследуются от темы. */
+
+.tgsa-tg-form {
+	display: grid;
+	gap: 16px;
+	max-width: 560px;
+	color: inherit;
+	font: inherit;
+}
+
+.tgsa-tg-form__title {
+	margin: 0 0 4px;
+	font-size: 1.25em;
+	font-weight: 600;
+}
+
+.tgsa-tg-form__field {
+	display: grid;
+	gap: 6px;
+}
+
+.tgsa-tg-form__label {
+	font-size: 0.875em;
+	opacity: 0.8;
+}
+
+.tgsa-tg-form__input {
+	width: 100%;
+	box-sizing: border-box;
+	padding: 12px 14px;
+	border: 1px solid currentColor;
+	border-color: color-mix(in srgb, currentColor 30%, transparent);
+	border-radius: 0;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	transition: border-color 0.2s;
+}
+
+.tgsa-tg-form__input:focus {
+	outline: none;
+	border-color: currentColor;
+}
+
+.tgsa-tg-form__input.is-invalid {
+	border-color: #e5484d;
+}
+
+.tgsa-tg-form__textarea {
+	min-height: 110px;
+	resize: vertical;
+}
+
+.tgsa-tg-form__hp {
+	position: absolute;
+	left: -9999px;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+}
+
+.tgsa-tg-form__submit {
+	justify-self: start;
+	padding: 14px 32px;
+	border: 1px solid currentColor;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	letter-spacing: 0.04em;
+	cursor: pointer;
+	transition: opacity 0.2s;
+}
+
+.tgsa-tg-form__submit:hover {
+	opacity: 0.75;
+}
+
+.tgsa-tg-form__submit:disabled {
+	opacity: 0.5;
+	cursor: progress;
+}
+
+.tgsa-tg-form__status {
+	margin: 0;
+	font-size: 0.875em;
+}
+
+.tgsa-tg-form__status:empty {
+	display: none;
+}
+
+.tgsa-tg-form__status.is-error {
+	color: #e5484d;
+}
+
+.tgsa-tg-form__status.is-success {
+	color: #46a758;
+}
+
+/* responsive  */
+
+@media  (max-width: 1200px) {
+
+}
+/* /max-width: 1200px */
+
+@media  (max-width: 991px) {
+
+}
+/* /max-width: 991px */
+
+@media (max-width: 800px) {
+
+}
+/* /max-width: 800px */
+
+@media (max-width: 768px) {
+
+}
+/* /max-width: 768px */
+
+@media(max-width: 640px) {
+
+}
+/* /max-width: 640px */
+
+@media(max-width: 576px) {
+	.tgsa-tg-form__submit {
+		justify-self: stretch;
+	}
+}
+/* /max-width: 576px */
+
+@media (max-width: 480px) {
+
+}
+/* /max-width: 480px */
+
+@media (max-width: 375px) {
+
+}
+/* /max-width: 375px */

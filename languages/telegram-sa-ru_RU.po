@@ -1,0 +1,499 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Telegram Chat SA 1.7.1\n"
+"Report-Msgid-Bugs-To: https://shapoval.agency\n"
+"POT-Creation-Date: 2026-12-17 12:13+0000\n"
+"PO-Revision-Date: 2026-12-17 12:13+0000\n"
+"Last-Translator: Shapoval Agency\n"
+"Language-Team: Shapoval Agency\n"
+"Language: ru_RU\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+"X-Domain: telegram-sa\n"
+
+msgid "Online consultant"
+msgstr "Онлайн-консультант"
+
+msgid "We usually reply within a few minutes"
+msgstr "Обычно отвечаем в течение нескольких минут"
+
+msgid "Welcome! Write your question — a manager will reply right here in this window."
+msgstr "Здравствуйте! Напишите ваш вопрос — менеджер ответит здесь, в этом окне."
+
+msgid "Telegram chat"
+msgstr "Telegram чат"
+
+msgid "Settings"
+msgstr "Настройки"
+
+msgid "Bot token or chat_id is not set."
+msgstr "Не указан токен бота или chat_id."
+
+msgid "Bot token is not set."
+msgstr "Не указан токен бота."
+
+#, php-format
+msgid "Telegram returned an invalid response (HTTP %s)."
+msgstr "Telegram вернул некорректный ответ (HTTP %s)."
+
+msgid "Unknown Telegram error."
+msgstr "Неизвестная ошибка Telegram."
+
+msgid "Phone"
+msgstr "Телефон"
+
+msgid "Name"
+msgstr "Имя"
+
+msgid "Email"
+msgstr "Email"
+
+msgid "Subject"
+msgstr "Тема"
+
+msgid "Message"
+msgstr "Сообщение"
+
+msgid "(attached to the email)"
+msgstr "(в письме)"
+
+#, php-format
+msgid "New request: %s"
+msgstr "Новая заявка: %s"
+
+#, php-format
+msgid "Chat: could not connect the Telegram webhook — %s"
+msgstr "Чат: не удалось подключить вебхук Telegram — %s"
+
+msgid "Chat is temporarily unavailable."
+msgstr "Чат временно недоступен."
+
+msgid "Please write a message."
+msgstr "Напишите сообщение."
+
+msgid "Please tell us how to address you."
+msgstr "Укажите, как к вам обращаться."
+
+msgid "Please wait a second before the next message."
+msgstr "Подождите секунду перед следующим сообщением."
+
+msgid "Too many messages. Please try again a little later."
+msgstr "Слишком много сообщений. Попробуйте немного позже."
+
+msgid "Could not send the message. Please try again."
+msgstr "Не удалось отправить сообщение. Попробуйте ещё раз."
+
+msgid "The visitor can only be sent text."
+msgstr "Посетителю можно отправить только текст."
+
+msgid "Chat not found: it has expired or the visitor cleared their browser data."
+msgstr "Чат не найден: он устарел или посетитель очистил данные браузера."
+
+msgid "the reply was delivered to the site chat."
+msgstr "ответ доставлен в чат на сайте."
+
+msgid "rejected: wrong secret. Click “Connect webhook” again."
+msgstr "отклонено: неверный секрет. Нажмите «Подключить вебхук» ещё раз."
+
+#, php-format
+msgid "ignored: the chat %s is not listed in Chat ID."
+msgstr "проигнорировано: чат %s не указан в Chat ID."
+
+msgid "ignored: the message was not a reply. Press “Reply” on the bot message “New chat from the site”."
+msgstr "проигнорировано: сообщение не было ответом. Нажмите «Ответить» на сообщении бота «Новый чат с сайта»."
+
+msgid "ignored: you replied to a message that is not a chat message. Reply to the bot message “New chat from the site” or to a visitor message."
+msgstr "проигнорировано: вы ответили не на сообщение чата. Отвечайте на сообщение бота «Новый чат с сайта» или на сообщение посетителя."
+
+msgid "ignored: the reply has no text."
+msgstr "проигнорировано: в ответе нет текста."
+
+msgid "ignored: the conversation was not found (it expired after 7 days or its data was lost)."
+msgstr "проигнорировано: переписка не найдена (она устарела через 7 дней или данные потеряны)."
+
+msgid "ignored: no message in the update."
+msgstr "проигнорировано: в обновлении нет сообщения."
+
+msgid "New chat from the site"
+msgstr "Новый чат с сайта"
+
+msgid "Contact"
+msgstr "Контакт"
+
+msgid "To reply to the visitor, press “Reply” on this message."
+msgstr "Чтобы ответить посетителю, нажмите «Ответить» на этом сообщении."
+
+msgid "Could not send. Check your connection and try again."
+msgstr "Не удалось отправить. Проверьте соединение и попробуйте ещё раз."
+
+msgid "Open Telegram chat"
+msgstr "Открыть Telegram чат"
+
+msgid "Close Telegram chat"
+msgstr "Закрыть Telegram чат"
+
+msgid "New message"
+msgstr "Новое сообщение"
+
+msgid "Insert emoji"
+msgstr "Добавить эмодзи"
+
+msgid "Turn sound on"
+msgstr "Включить звук"
+
+msgid "Turn sound off"
+msgstr "Выключить звук"
+
+msgid "Dark & gold"
+msgstr "Тёмная с золотом"
+
+msgid "Telegram blue"
+msgstr "Голубой Telegram"
+
+msgid "Graphite & green"
+msgstr "Графит и зелёный"
+
+msgid "Deep teal"
+msgstr "Глубокий бирюзовый"
+
+msgid "Violet night"
+msgstr "Фиолетовая ночь"
+
+msgid "Rose night"
+msgstr "Розовая ночь"
+
+msgid "Amber"
+msgstr "Янтарный"
+
+msgid "Crimson"
+msgstr "Малиновый"
+
+msgid "Monochrome"
+msgstr "Монохромная"
+
+msgid "Light"
+msgstr "Светлая"
+
+msgid "Cream & terracotta"
+msgstr "Кремовая с терракотой"
+
+msgid "Light mint"
+msgstr "Светлая мятная"
+
+msgid "Light lavender"
+msgstr "Светлая лавандовая"
+
+msgid "Light slate"
+msgstr "Светлая серая"
+
+msgid "Close chat"
+msgstr "Закрыть чат"
+
+msgid "Your name"
+msgstr "Ваше имя"
+
+msgid "Phone or email (optional)"
+msgstr "Телефон или email (необязательно)"
+
+msgid "Phone or email"
+msgstr "Телефон или email"
+
+msgid "Write a message…"
+msgstr "Напишите сообщение…"
+
+msgid "Send"
+msgstr "Отправить"
+
+msgid "Message us on Telegram"
+msgstr "Написать нам в Telegram"
+
+msgid "Could not send. Please try again or call us."
+msgstr "Не удалось отправить. Попробуйте ещё раз или позвоните нам."
+
+msgid "Thank you! We will contact you shortly."
+msgstr "Спасибо! Мы свяжемся с вами в ближайшее время."
+
+msgid "The page has expired. Reload it and try again."
+msgstr "Страница устарела. Обновите её и попробуйте ещё раз."
+
+msgid "Please enter your name."
+msgstr "Укажите имя."
+
+msgid "Please enter a valid phone number."
+msgstr "Укажите корректный номер телефона."
+
+msgid "Please check the form fields."
+msgstr "Проверьте поля формы."
+
+msgid "You have already sent a message. Please wait a little."
+msgstr "Вы уже отправили сообщение. Подождите немного."
+
+msgid "Message from the site"
+msgstr "Сообщение с сайта"
+
+msgid "Telegram notifications"
+msgstr "Telegram-уведомления"
+
+#, php-format
+msgid "Skipped invalid chat_id values: %s"
+msgstr "Пропущены некорректные chat_id: %s"
+
+msgid "Enter the text in the site default language, then translate it for the other languages in WPML → String Translation (domain “Telegram Chat SA”)."
+msgstr "Введите текст на языке сайта по умолчанию, затем переведите его для других языков в WPML → String Translation (домен «Telegram Chat SA»)."
+
+msgid "Enter the text in the site default language, then translate it for the other languages in Languages → Translations (group “Telegram Chat SA”)."
+msgstr "Введите текст на языке сайта по умолчанию, затем переведите его для других языков в «Языки → Переводы» (группа «Telegram Chat SA»)."
+
+msgid "A multilingual plugin is active: translate this text for the other languages with it."
+msgstr "Активен плагин многоязычности: переведите этот текст для других языков с его помощью."
+
+#, php-format
+msgid "Webhook: %s"
+msgstr "Вебхук: %s"
+
+msgid "Webhook disabled."
+msgstr "Вебхук отключён."
+
+msgid "Webhook connected."
+msgstr "Вебхук подключён."
+
+msgid "Not connected — manager replies will not reach the site. Click “Connect webhook”."
+msgstr "Не подключено — ответы менеджера не попадут на сайт. Нажмите «Подключить вебхук»."
+
+#, php-format
+msgid "The bot sends updates to a different address (%s). Click “Connect webhook”."
+msgstr "Бот отправляет обновления на другой адрес (%s). Нажмите «Подключить вебхук»."
+
+#, php-format
+msgid "Connected, but Telegram cannot reach the site: %1$s (%2$s)"
+msgstr "Подключено, но Telegram не может достучаться до сайта: %1$s (%2$s)"
+
+#, php-format
+msgid "Connected. Pending updates: %d."
+msgstr "Подключено. Ожидает обновлений: %d."
+
+msgid "Test message"
+msgstr "Тестовое сообщение"
+
+msgid "Message sent."
+msgstr "Сообщение отправлено."
+
+msgid "Failed to send."
+msgstr "Не удалось отправить."
+
+msgid "Chats the bot has received messages from:"
+msgstr "Чаты, из которых писали боту:"
+
+msgid "Chat is enabled, so the bot receives messages through the webhook. Send the bot any message (or write in a group with the bot) and click the button again."
+msgstr "Включён чат, поэтому бот получает сообщения через вебхук. Напишите боту любое сообщение (или в группе с ботом) и нажмите кнопку ещё раз."
+
+msgid "topic"
+msgstr "тема"
+
+msgid "Chats found:"
+msgstr "Найденные чаты:"
+
+msgid "No chats found. Send the bot any message (or add it to a group and write there), then click the button again."
+msgstr "Чаты не найдены. Напишите боту любое сообщение (или добавьте его в группу и напишите там), затем нажмите кнопку ещё раз."
+
+msgid "You do not have permission to do this."
+msgstr "Недостаточно прав."
+
+msgid "Title"
+msgstr "Название"
+
+msgid "Type"
+msgstr "Тип"
+
+msgid "Connection"
+msgstr "Подключение"
+
+msgid "Online chat"
+msgstr "Онлайн-чат"
+
+msgid "Appearance"
+msgstr "Внешний вид"
+
+msgid "Integrations"
+msgstr "Интеграции"
+
+msgid "Bot token"
+msgstr "Токен бота"
+
+msgid "Create a bot in <a href=\"https://t.me/BotFather\" target=\"_blank\" rel=\"noopener\">@BotFather</a> with the <code>/newbot</code> command and paste the token you receive."
+msgstr "Создайте бота в <a href=\"https://t.me/BotFather\" target=\"_blank\" rel=\"noopener\">@BotFather</a> командой <code>/newbot</code> и вставьте полученный токен."
+
+msgid "One or more, each on a new line. A personal chat, a group (<code>-100…</code>) or a channel (<code>@name</code>, the bot must be an administrator). For a topic of a group with topics add the topic number: <code>-100…:12</code>. To find the ID, write to the bot and click “Find chat_id” below."
+msgstr "Один или несколько, каждый с новой строки. Личный чат, группа (<code>-100…</code>) или канал (<code>@название</code>, бот должен быть администратором). Для ветки (темы) группы с темами добавьте номер темы: <code>-100…:12</code>. Чтобы узнать ID, напишите боту и нажмите «Найти chat_id» ниже."
+
+msgid "Testing"
+msgstr "Проверка"
+
+msgid "Save the settings first."
+msgstr "Сначала сохраните настройки."
+
+msgid "Find chat_id"
+msgstr "Найти chat_id"
+
+msgid "Send test message"
+msgstr "Отправить тестовое сообщение"
+
+#, php-format
+msgid "Last error (%s):"
+msgstr "Последняя ошибка (%s):"
+
+msgid "Show the chat button on the site"
+msgstr "Показывать кнопку чата на сайте"
+
+msgid "Webhook:"
+msgstr "Вебхук:"
+
+msgid "Last message from Telegram:"
+msgstr "Последнее сообщение из Telegram:"
+
+msgid "nothing received yet."
+msgstr "пока ничего не получено."
+
+msgid "Connect webhook"
+msgstr "Подключить вебхук"
+
+msgid "Save the settings first, then connect the webhook. Repeat it if you change the token or the site address. Without the webhook, manager replies will not reach the chat on the site."
+msgstr "Сначала сохраните настройки, затем подключите вебхук. Повторите это, если измените токен или адрес сайта. Без вебхука ответы менеджера не попадут в чат на сайте."
+
+msgid "How the online chat works"
+msgstr "Как работает онлайн-чат"
+
+msgid "Enter the bot token and Chat ID, tick “Show the chat button on the site” and save the settings."
+msgstr "Укажите токен бота и Chat ID, включите «Показывать кнопку чата на сайте» и сохраните настройки."
+
+msgid "Click “Connect webhook”. The status above must read “Connected”."
+msgstr "Нажмите «Подключить вебхук». Статус выше должен показать «Подключено»."
+
+msgid "A visitor writes in the chat — the bot sends you a message “New chat from the site” in Telegram."
+msgstr "Посетитель пишет в чат — бот присылает вам в Telegram сообщение «Новый чат с сайта»."
+
+msgid "To answer, press “Reply” on exactly that message (right-click or long-press) and type your answer. A plain message to the bot is not linked to the visitor."
+msgstr "Чтобы ответить, нажмите «Ответить» именно на этом сообщении (правая кнопка мыши или долгое нажатие) и напишите ответ. Обычное сообщение боту с посетителем не связывается."
+
+msgid "The bot puts a 👍 under your answer — it has been delivered to the chat on the site."
+msgstr "Бот поставит 👍 под вашим ответом — он доставлен в чат на сайте."
+
+msgid "Replies are accepted only from the chats listed in Chat ID. The webhook works only on a public site with HTTPS, not on a local one."
+msgstr "Ответы принимаются только из чатов, указанных в Chat ID. Вебхук работает только на публичном сайте с HTTPS, не на локальном."
+
+msgid "Chat title"
+msgstr "Заголовок чата"
+
+msgid "Subtitle"
+msgstr "Подзаголовок"
+
+msgid "Welcome message"
+msgstr "Приветственное сообщение"
+
+msgid "Telegram link"
+msgstr "Ссылка на Telegram"
+
+msgid "Optional: the “Message us on Telegram” button under the chat. Leave empty to hide it."
+msgstr "Необязательно: кнопка «Написать нам в Telegram» под чатом. Если пусто — кнопка не показывается."
+
+msgid "Chat button"
+msgstr "Кнопка чата"
+
+msgid "Icon and text"
+msgstr "Иконка и текст"
+
+msgid "Icon only"
+msgstr "Только иконка"
+
+msgid "Text on the button"
+msgstr "Текст на кнопке"
+
+msgid "Chat colors"
+msgstr "Цвета чата"
+
+msgid "Ready-made palettes"
+msgstr "Готовые палитры"
+
+msgid "Background"
+msgstr "Фон"
+
+msgid "Text"
+msgstr "Текст"
+
+msgid "Accent"
+msgstr "Акцент"
+
+msgid "Preview"
+msgstr "Предпросмотр"
+
+msgid "Hello! How can we help?"
+msgstr "Здравствуйте! Чем можем помочь?"
+
+msgid "I have a question"
+msgstr "У меня есть вопрос"
+
+msgid "Colors of the chat window. Leave a field empty (press “Default”) to use the standard palette."
+msgstr "Цвета окна чата. Оставьте поле пустым (кнопка «По умолчанию»), чтобы использовать стандартную палитру."
+
+msgid "Send form submissions"
+msgstr "Отправлять заявки из форм"
+
+msgid "Nothing selected — all forms are sent."
+msgstr "Ничего не выбрано — отправляются все формы."
+
+msgid "Contact Form 7 is not active or there are no forms."
+msgstr "Contact Form 7 не активен или форм нет."
+
+msgid "Send new orders"
+msgstr "Отправлять новые заказы"
+
+msgid "WooCommerce is not active."
+msgstr "WooCommerce не активен."
+
+msgid "Custom form"
+msgstr "Собственная форма"
+
+msgid "Name, phone, message. Parameters: <code>title</code>, <code>button</code>, <code>success</code>, <code>subject</code> (heading in Telegram)."
+msgstr "Имя, телефон, сообщение. Параметры: <code>title</code>, <code>button</code>, <code>success</code>, <code>subject</code> (заголовок в Telegram)."
+
+msgid "From theme code:"
+msgstr "Из кода темы:"
+
+msgid "or"
+msgstr "или"
+
+#, php-format
+msgid "New order #%s"
+msgstr "Новый заказ №%s"
+
+msgid "Customer"
+msgstr "Покупатель"
+
+msgid "Shipping"
+msgstr "Доставка"
+
+msgid "Address"
+msgstr "Адрес"
+
+msgid "Payment"
+msgstr "Оплата"
+
+msgid "Items"
+msgstr "Товары"
+
+msgid "Discount"
+msgstr "Скидка"
+
+msgid "Total"
+msgstr "Итого"
+
+msgid "Comment"
+msgstr "Комментарий"
+
+msgid "Open in admin"
+msgstr "Открыть в админке"
+
+msgid "Online chat with Telegram on your site, plus Contact Form 7 requests, new WooCommerce orders and the [telegram_sa_form] form."
+msgstr "Онлайн-чат с Telegram на сайте, а также заявки из Contact Form 7, новые заказы WooCommerce и форма [telegram_sa_form]."

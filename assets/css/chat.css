@@ -1,0 +1,656 @@
+/* Онлайн-чат Telegram Chat SA. Палитра — как у тёмной шапки темы. */
+
+.tgsa-chat {
+	--jc-bg: var(--c-dark-surface, #0e0b0a);
+	--jc-text: var(--c-dark-text, #f1e4d8);
+	--jc-muted: rgb(241 228 216 / .6);
+	--jc-gold: var(--c-gold, #d8b49a);
+	--jc-line: var(--c-gold-line, rgb(216 180 154 / .45));
+	--jc-soft: rgb(216 180 154 / .14);
+	--jc-bubble: rgb(255 255 255 / .06);
+	--jc-error: #ff8a80;
+	--jc-gap: 24px;
+	--jc-toggle: 56px;
+
+	position: fixed;
+	right: var(--jc-gap);
+	bottom: var(--jc-gap);
+	z-index: 9990;
+	font-family: var(--f-body, system-ui, sans-serif);
+	font-size: 14px;
+	line-height: 1.45;
+	color: var(--jc-text);
+}
+
+.tgsa-chat *,
+.tgsa-chat *::before,
+.tgsa-chat *::after {
+	box-sizing: border-box;
+}
+
+.tgsa-chat svg {
+	width: 22px;
+	height: 22px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.5;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+/* ---------- Кнопка ---------- */
+
+.tgsa-chat__toggle {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	height: var(--jc-toggle);
+	margin: 0 0 0 auto;
+	padding: 0 22px 0 16px;
+	border: 1px solid var(--jc-line);
+	border-radius: calc(var(--jc-toggle) / 2);
+	background: var(--jc-bg);
+	color: var(--jc-gold);
+	box-shadow: 0 10px 30px rgb(0 0 0 / .28);
+	cursor: pointer;
+	transition: transform .25s var(--ease, ease), border-color .25s, background .25s, color .25s;
+}
+
+.tgsa-chat__toggle:hover {
+	border-color: var(--jc-gold);
+	background: var(--jc-gold);
+	color: var(--jc-bg);
+	transform: translateY(-2px);
+}
+
+.tgsa-chat__toggle:focus-visible,
+.tgsa-chat__close:focus-visible,
+.tgsa-chat .tgsa-chat__send:focus-visible,
+.tgsa-chat__tg:focus-visible {
+	outline: 2px solid var(--jc-gold);
+	outline-offset: 3px;
+}
+
+.tgsa-chat__icons {
+	display: grid;
+	flex: none;
+	place-items: center;
+}
+
+.tgsa-chat__toggle svg {
+	grid-area: 1 / 1;
+	width: 24px;
+	height: 24px;
+	transition: opacity .2s, transform .25s var(--ease, ease);
+}
+
+.tgsa-chat__label {
+	color: var(--jc-text);
+	font-size: 12px;
+	font-weight: 500;
+	letter-spacing: .08em;
+	text-transform: uppercase;
+	white-space: nowrap;
+	transition: color .25s;
+}
+
+.tgsa-chat__toggle:hover .tgsa-chat__label {
+	color: var(--jc-bg);
+}
+
+.tgsa-chat__icon--close {
+	opacity: 0;
+	transform: rotate(-90deg);
+}
+
+/* Только иконка: круглая кнопка без текста */
+.tgsa-chat--icon .tgsa-chat__toggle {
+	justify-content: center;
+	width: var(--jc-toggle);
+	padding: 0;
+}
+
+.tgsa-chat--icon .tgsa-chat__label {
+	display: none;
+}
+
+/* Открыто: кнопка сворачивается в круглый крестик */
+.tgsa-chat.is-open .tgsa-chat__toggle {
+	justify-content: center;
+	width: var(--jc-toggle);
+	padding: 0;
+}
+
+.tgsa-chat.is-open .tgsa-chat__label {
+	display: none;
+}
+
+.tgsa-chat.is-open .tgsa-chat__icon--open {
+	opacity: 0;
+	transform: rotate(90deg);
+}
+
+.tgsa-chat.is-open .tgsa-chat__icon--close {
+	opacity: 1;
+	transform: none;
+}
+
+.tgsa-chat__badge {
+	position: absolute;
+	top: -6px;
+	right: -4px;
+	min-width: 20px;
+	height: 20px;
+	padding: 0 5px;
+	border-radius: 10px;
+	background: var(--jc-gold);
+	color: var(--jc-bg);
+	font-size: 11px;
+	font-weight: 700;
+	line-height: 20px;
+	text-align: center;
+}
+
+.tgsa-chat__badge[hidden] {
+	display: none;
+}
+
+/* ---------- Окно ---------- */
+
+.tgsa-chat__panel {
+	position: absolute;
+	right: 0;
+	bottom: calc(var(--jc-toggle) + 14px);
+	display: flex;
+	flex-direction: column;
+	width: 360px;
+	height: min(560px, calc(100vh - var(--jc-toggle) - var(--jc-gap) * 2 - 30px));
+	border: 1px solid var(--jc-line);
+	background: var(--jc-bg);
+	box-shadow: 0 24px 60px rgb(0 0 0 / .4);
+	animation: tgsa-chat-in .25s var(--ease, ease);
+}
+
+.tgsa-chat__panel[hidden] {
+	display: none;
+}
+
+@keyframes tgsa-chat-in {
+	from {
+		opacity: 0;
+		transform: translateY(12px);
+	}
+}
+
+.tgsa-chat__head {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 16px 14px 16px 20px;
+	border-bottom: 1px solid var(--jc-soft);
+}
+
+.tgsa-chat__head-icon {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 36px;
+	height: 36px;
+	border: 1px solid var(--jc-line);
+	border-radius: 50%;
+	color: var(--jc-gold);
+}
+
+.tgsa-chat__head-icon svg {
+	width: 18px;
+	height: 18px;
+}
+
+.tgsa-chat__head-text {
+	flex: 1;
+	min-width: 0;
+}
+
+.tgsa-chat__title {
+	margin: 0;
+	color: var(--jc-gold);
+	font-size: 15px;
+	font-weight: 600;
+	letter-spacing: .02em;
+}
+
+.tgsa-chat__subtitle {
+	margin: 2px 0 0;
+	color: var(--jc-muted);
+	font-size: 12px;
+}
+
+.tgsa-chat__mute {
+	display: grid;
+	place-items: center;
+	width: 32px;
+	height: 32px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--jc-muted);
+	cursor: pointer;
+	transition: color .2s;
+}
+
+.tgsa-chat__mute:hover {
+	color: var(--jc-text);
+}
+
+.tgsa-chat__mute:focus-visible {
+	outline: 2px solid var(--jc-gold);
+	outline-offset: 3px;
+}
+
+.tgsa-chat__mute svg {
+	width: 18px;
+	height: 18px;
+}
+
+.tgsa-chat__sound-off,
+.tgsa-chat.is-muted .tgsa-chat__sound-on {
+	display: none;
+}
+
+.tgsa-chat.is-muted .tgsa-chat__sound-off {
+	display: block;
+}
+
+.tgsa-chat__close {
+	display: grid;
+	place-items: center;
+	width: 32px;
+	height: 32px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--jc-muted);
+	cursor: pointer;
+	transition: color .2s;
+}
+
+.tgsa-chat__close:hover {
+	color: var(--jc-text);
+}
+
+.tgsa-chat__close svg {
+	width: 20px;
+	height: 20px;
+}
+
+.tgsa-chat__body {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	padding: 18px 16px;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	scrollbar-width: thin;
+	scrollbar-color: var(--jc-soft) transparent;
+}
+
+.tgsa-chat__list {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
+.tgsa-chat__msg {
+	max-width: 82%;
+	padding: 10px 14px 8px;
+	border-radius: 14px;
+}
+
+.tgsa-chat__msg--manager {
+	align-self: flex-start;
+	border-bottom-left-radius: 4px;
+	background: var(--jc-bubble);
+}
+
+.tgsa-chat__msg--user {
+	align-self: flex-end;
+	border-bottom-right-radius: 4px;
+	background: var(--jc-gold);
+	color: var(--jc-bg);
+}
+
+/* Вступительный текст */
+.tgsa-chat__msg--welcome {
+	font-size: 12px;
+}
+
+.tgsa-chat__msg.is-pending {
+	opacity: .55;
+}
+
+.tgsa-chat__text {
+	margin: 0;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+.tgsa-chat__time {
+	display: block;
+	margin-top: 2px;
+	font-size: 11px;
+	opacity: .6;
+	text-align: right;
+}
+
+/* ---------- Форма ---------- */
+
+.tgsa-chat__form {
+	padding: 12px 16px 14px;
+	border-top: 1px solid var(--jc-soft);
+}
+
+.tgsa-chat__intro {
+	display: grid;
+	gap: 8px;
+	margin-bottom: 8px;
+}
+
+.tgsa-chat__intro[hidden] {
+	display: none;
+}
+
+.tgsa-chat .tgsa-chat__input,
+.tgsa-chat .tgsa-chat__textarea {
+	width: 100%;
+	margin: 0;
+	padding: 10px 12px;
+	border: 1px solid var(--jc-soft);
+	border-radius: 0;
+	background: rgb(255 255 255 / .03);
+	color: var(--jc-text);
+	font: inherit;
+	transition: border-color .2s;
+}
+
+.tgsa-chat .tgsa-chat__input::placeholder,
+.tgsa-chat .tgsa-chat__textarea::placeholder {
+	color: var(--jc-muted);
+}
+
+.tgsa-chat .tgsa-chat__input:focus,
+.tgsa-chat .tgsa-chat__textarea:focus {
+	outline: none;
+	border-color: var(--jc-line);
+}
+
+.tgsa-chat .tgsa-chat__input.is-invalid,
+.tgsa-chat .tgsa-chat__textarea.is-invalid {
+	border-color: var(--jc-error);
+}
+
+.tgsa-chat__hp {
+	position: absolute;
+	left: -9999px;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+}
+
+.tgsa-chat__compose {
+	display: flex;
+	align-items: flex-end;
+	gap: 8px;
+}
+
+.tgsa-chat .tgsa-chat__textarea {
+	flex: 1;
+	min-height: 42px;
+	max-height: 140px;
+	resize: none;
+}
+
+.tgsa-chat .tgsa-chat__send {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 42px;
+	height: 42px;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: var(--jc-gold);
+	color: var(--jc-bg);
+	box-shadow: none;
+	text-transform: none;
+	letter-spacing: 0;
+	cursor: pointer;
+	transition: opacity .2s;
+}
+
+.tgsa-chat .tgsa-chat__send:hover {
+	background: var(--jc-gold);
+	color: var(--jc-bg);
+	opacity: .85;
+}
+
+.tgsa-chat .tgsa-chat__send:disabled {
+	opacity: .5;
+	cursor: progress;
+}
+
+.tgsa-chat__error {
+	margin: 6px 0 0;
+	color: var(--jc-error);
+	font-size: 12px;
+}
+
+.tgsa-chat__error:empty {
+	display: none;
+}
+
+.tgsa-chat__tg {
+	display: block;
+	padding: 0 16px 14px;
+	color: var(--jc-muted);
+	font-size: 12px;
+	text-align: center;
+	text-decoration: none;
+	transition: color .2s;
+}
+
+.tgsa-chat__tg:hover {
+	color: var(--jc-gold);
+}
+
+/* ---------- Эмодзи ---------- */
+
+.tgsa-chat__compose {
+	position: relative;
+}
+
+.tgsa-chat .tgsa-chat__emoji {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 42px;
+	height: 42px;
+	padding: 0;
+	border: 1px solid var(--jc-line);
+	border-radius: 50%;
+	background: none;
+	color: var(--jc-gold);
+	cursor: pointer;
+	transition: background .2s;
+}
+
+.tgsa-chat .tgsa-chat__emoji:hover,
+.tgsa-chat .tgsa-chat__emoji[aria-expanded="true"] {
+	background: var(--jc-soft);
+}
+
+.tgsa-chat .tgsa-chat__emoji:focus-visible,
+.tgsa-chat__emoji-panel button:focus-visible {
+	outline: 2px solid var(--jc-gold);
+	outline-offset: 2px;
+}
+
+.tgsa-chat__emoji-panel {
+	position: absolute;
+	right: 0;
+	bottom: calc(100% + 10px);
+	left: 0;
+	display: grid;
+	grid-template-columns: repeat(8, 1fr);
+	gap: 2px;
+	max-height: 176px;
+	padding: 8px;
+	overflow-y: auto;
+	border: 1px solid var(--jc-line);
+	border-radius: 14px;
+	background: var(--jc-raised, #1a1513);
+	box-shadow: 0 12px 32px rgb(0 0 0 / .45);
+}
+
+.tgsa-chat__emoji-panel[hidden] {
+	display: none;
+}
+
+.tgsa-chat__emoji-panel button {
+	padding: 4px 0;
+	border: 0;
+	border-radius: 8px;
+	background: none;
+	font-size: 20px;
+	line-height: 1.3;
+	cursor: pointer;
+}
+
+.tgsa-chat__emoji-panel button:hover {
+	background: var(--jc-soft);
+}
+
+/* ---------- Защита кнопок от стилей темы (hover/focus у button) ---------- */
+
+.tgsa-chat .tgsa-chat__mute,
+.tgsa-chat .tgsa-chat__close {
+	border: 0;
+	border-radius: 50%;
+	background: none;
+	box-shadow: none;
+	color: var(--jc-muted);
+}
+
+.tgsa-chat .tgsa-chat__mute:hover,
+.tgsa-chat .tgsa-chat__mute:focus,
+.tgsa-chat .tgsa-chat__mute:active,
+.tgsa-chat .tgsa-chat__close:hover,
+.tgsa-chat .tgsa-chat__close:focus,
+.tgsa-chat .tgsa-chat__close:active {
+	border: 0 !important;
+	background: none !important;
+	box-shadow: none !important;
+	color: var(--jc-text) !important;
+}
+
+.tgsa-chat .tgsa-chat__emoji-panel button {
+	background: none;
+	box-shadow: none;
+	color: inherit;
+}
+
+.tgsa-chat .tgsa-chat__emoji-panel button:hover,
+.tgsa-chat .tgsa-chat__emoji-panel button:focus,
+.tgsa-chat .tgsa-chat__emoji-panel button:active {
+	background: var(--jc-soft) !important;
+	box-shadow: none !important;
+	color: inherit !important;
+}
+
+/* responsive  */
+
+@media  (max-width: 1200px) {
+
+}
+/* /max-width: 1200px */
+
+@media  (max-width: 991px) {
+
+}
+/* /max-width: 991px */
+
+@media (max-width: 800px) {
+
+}
+/* /max-width: 800px */
+
+@media (max-width: 768px) {
+
+}
+/* /max-width: 768px */
+
+@media(max-width: 640px) {
+
+}
+/* /max-width: 640px */
+
+@media(max-width: 576px) {
+	.tgsa-chat {
+		--jc-gap: 16px;
+		--jc-toggle: 52px;
+	}
+
+	/* Окно на весь экран; кнопка-переключатель прячется, закрытие — крестиком в шапке. */
+	.tgsa-chat__panel {
+		position: fixed;
+		inset: 0;
+		width: auto;
+		height: 100%;
+		height: 100dvh;
+		border: 0;
+	}
+
+	.tgsa-chat__toggle {
+		padding: 0 18px 0 14px;
+	}
+
+	.tgsa-chat.is-open .tgsa-chat__toggle {
+		display: none;
+	}
+
+	.tgsa-chat__msg {
+		max-width: 88%;
+	}
+
+	/* 16px — чтобы iOS не увеличивал страницу при фокусе. */
+	.tgsa-chat .tgsa-chat__input,
+	.tgsa-chat .tgsa-chat__textarea {
+		font-size: 16px;
+	}
+}
+/* /max-width: 576px */
+
+@media (max-width: 480px) {
+
+}
+/* /max-width: 480px */
+
+@media (max-width: 375px) {
+
+}
+/* /max-width: 375px */
+
+@media (prefers-reduced-motion: reduce) {
+	.tgsa-chat__panel {
+		animation: none;
+	}
+
+	.tgsa-chat__toggle,
+	.tgsa-chat__toggle svg {
+		transition: none;
+	}
+}
+/* /prefers-reduced-motion */
