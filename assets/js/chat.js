@@ -495,6 +495,26 @@
 	const voiceBtn = root.querySelector( '.tgsa-chat__voice' );
 	const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 	let recognition = null;
+	// В Brave и Opera функция распознавания объявлена, но не работает.
+	const brokenBrowser = !! window.navigator.brave || /OPR\//.test( window.navigator.userAgent );
+	const voiceLang = String( config.locale || document.documentElement.lang ).split( /[_-]/ ).slice( 0, 2 ).join( '-' );
+	const BROKEN_KEY = 'telegramSaChatNoVoice';
+	const knownBroken = () => {
+		try {
+			return !! window.sessionStorage.getItem( BROKEN_KEY );
+		} catch ( e ) {
+			return false;
+		}
+	};
+	// Распознавание отказало по вине браузера: убираем кнопку до конца визита.
+	const disableVoice = () => {
+		voiceBtn.hidden = true;
+		try {
+			window.sessionStorage.setItem( BROKEN_KEY, '1' );
+		} catch ( e ) {
+			// Приватный режим: кнопка скрыта только на этой странице.
+		}
+	};
 
 	/* Диаграмма громкости под время диктовки: видно, что голос слышно. */
 	const wave = root.querySelector( '.tgsa-chat__wave' );
@@ -611,7 +631,7 @@
 		const before = textarea.value.replace( /\s+$/, '' );
 		const max = parseInt( textarea.getAttribute( 'maxlength' ), 10 ) || Infinity;
 
-		current.lang = String( config.locale || document.documentElement.lang ).split( /[_-]/ ).slice( 0, 2 ).join( '-' );
+		current.lang = voiceLang;
 		current.interimResults = true;
 		// Chrome на Android в непрерывном режиме дублирует фразы — там слушаем по одной.
 		current.continuous = ! /Android/i.test( window.navigator.userAgent );
@@ -640,6 +660,10 @@
 				showError( i18n.voiceDenied );
 			} else {
 				showError( 'audio-capture' === e.error ? i18n.voiceNoMic : i18n.voiceError );
+				// «network» без интернета — временная ошибка, кнопку не трогаем.
+				if ( 'language-not-supported' === e.error || ( 'network' === e.error && window.navigator.onLine ) ) {
+					disableVoice();
+				}
 			}
 		};
 		current.onend = () => {
@@ -661,8 +685,21 @@
 	};
 
 	// Без поддержки браузера или без HTTPS кнопка остаётся скрытой.
-	if ( voiceBtn && Recognition && false !== window.isSecureContext ) {
-		voiceBtn.hidden = false;
+	if ( voiceBtn && Recognition && false !== window.isSecureContext && ! brokenBrowser && ! knownBroken() ) {
+		// Firefox распознаёт только на устройстве и без модели языка просит посетителя её скачать.
+		// Поэтому кнопку показываем, лишь когда браузер отвечает, что всё уже готово.
+		if ( ! /Firefox\//.test( window.navigator.userAgent ) ) {
+			voiceBtn.hidden = false;
+		} else if ( Recognition.available ) {
+			Recognition.available( { langs: [ voiceLang ], processLocally: true } ).then(
+				( status ) => {
+					voiceBtn.hidden = 'available' !== status;
+				},
+				() => {
+					// Браузер не смог ответить — кнопка остаётся скрытой.
+				}
+			);
+		}
 		voiceBtn.addEventListener( 'click', () => {
 			if ( recognition ) {
 				// stop(), а не abort(): последняя фраза ещё успеет распознаться.

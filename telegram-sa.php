@@ -3,7 +3,7 @@
  * Plugin Name:       Telegram Chat SA
  * Plugin URI:        https://shapoval.agency
  * Description:       Online chat with Telegram on your site, plus Contact Form 7 requests, new WooCommerce orders and the [telegram_sa_form] form.
- * Version:           1.10.3
+ * Version:           1.10.6
  * Author:            Shapoval Agency
  * Author URI:        https://shapoval.agency
  * Requires PHP:      7.4
@@ -17,7 +17,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'TELEGRAM_SA_VERSION', '1.10.3' );
+define( 'TELEGRAM_SA_VERSION', '1.10.6' );
 define( 'TELEGRAM_SA_FILE', __FILE__ );
 define( 'TELEGRAM_SA_DIR', plugin_dir_path( __FILE__ ) );
 define( 'TELEGRAM_SA_URL', plugin_dir_url( __FILE__ ) );
