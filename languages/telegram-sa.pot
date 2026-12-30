@@ -563,3 +563,12 @@ msgstr ""
 
 msgid "Show the emoji button in the message field"
 msgstr ""
+
+msgid "No button: the chat opens only by a click on your element"
+msgstr ""
+
+msgid "Open by click on element"
+msgstr ""
+
+msgid "Class or ID of your button, link or menu item: <code>.open-chat</code> or <code>#consult</code>, several separated by commas. A click on it opens the chat window with any button settings, even when the chat button is switched off."
+msgstr ""

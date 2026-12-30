@@ -115,6 +115,15 @@
 	display: none;
 }
 
+/* Без кнопки: чат открывается по элементу сайта, окно стоит в самом углу. */
+.tgsa-chat--nobutton .tgsa-chat__toggle {
+	display: none;
+}
+
+.tgsa-chat--nobutton .tgsa-chat__panel {
+	bottom: 0;
+}
+
 /* Открыто: кнопка сворачивается в круглый крестик */
 .tgsa-chat.is-open .tgsa-chat__toggle {
 	justify-content: center;

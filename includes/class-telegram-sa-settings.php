@@ -185,7 +185,8 @@ JS
 			'chat_link'     => esc_url_raw( trim( wp_unslash( $input['chat_link'] ?? '' ) ), array( 'http', 'https', 'tg' ) ),
 			'chat_emoji'    => empty( $input['chat_emoji'] ) ? 0 : 1,
 			'chat_voice'    => empty( $input['chat_voice'] ) ? 0 : 1,
-			'chat_button'   => 'icon' === ( $input['chat_button'] ?? '' ) ? 'icon' : 'text',
+			'chat_button'   => in_array( $input['chat_button'] ?? '', array( 'icon', 'none' ), true ) ? $input['chat_button'] : 'text',
+			'chat_trigger'  => self::selectors( (string) wp_unslash( $input['chat_trigger'] ?? '' ) ),
 			'chat_label'    => sanitize_text_field( wp_unslash( $input['chat_label'] ?? '' ) ),
 			'chat_color_bg'     => (string) sanitize_hex_color( trim( wp_unslash( $input['chat_color_bg'] ?? '' ) ) ),
 			'chat_color_text'   => (string) sanitize_hex_color( trim( wp_unslash( $input['chat_color_text'] ?? '' ) ) ),
@@ -202,6 +203,21 @@ JS
 		Telegram_SA_I18n::register_strings( $saved );
 
 		return $saved;
+	}
+
+	/**
+	 * Список селекторов через запятую. Слово без точки и решётки считаем классом.
+	 */
+	private static function selectors( string $value ): string {
+		$list = array();
+		foreach ( preg_split( '/[,\r\n]+/', sanitize_textarea_field( $value ) ) as $item ) {
+			$item = trim( $item );
+			if ( '' !== $item ) {
+				$list[] = preg_match( '/^[A-Za-z_][\w-]*$/', $item ) ? '.' . $item : $item;
+			}
+		}
+
+		return implode( ', ', $list );
 	}
 
 	/**
@@ -245,7 +261,7 @@ JS
 		self::redirect(
 			is_wp_error( $result )
 				? array( 'type' => 'error', 'text' => sprintf( /* translators: %s: error message */ __( 'Webhook: %s', 'telegram-sa' ), $result->get_error_message() ) )
-				: array( 'type' => 'success', 'text' => empty( telegram_sa_options()['chat_enabled'] ) ? __( 'Webhook disabled.', 'telegram-sa' ) : __( 'Webhook connected.', 'telegram-sa' ) ),
+				: array( 'type' => 'success', 'text' => ! Telegram_SA_Chat::switched_on( telegram_sa_options() ) ? __( 'Webhook disabled.', 'telegram-sa' ) : __( 'Webhook connected.', 'telegram-sa' ) ),
 			'chat'
 		);
 	}
@@ -401,7 +417,7 @@ JS
 		$name   = TELEGRAM_SA_OPTION;
 		$forms  = self::cf7_forms();
 		$error  = get_option( Telegram_SA_Api::ERROR_OPTION );
-		$chat_status = ! empty( $o['chat_enabled'] ) && '' !== trim( $o['token'] ) ? self::webhook_status() : array();
+		$chat_status = Telegram_SA_Chat::switched_on( $o ) && '' !== trim( $o['token'] ) ? self::webhook_status() : array();
 		$notice = get_transient( self::NOTICE_KEY . get_current_user_id() );
 		delete_transient( self::NOTICE_KEY . get_current_user_id() );
 		?>
@@ -487,7 +503,7 @@ JS
 									<span style="color:<?php echo esc_attr( 'success' === $chat_status['type'] ? '#00a32a' : ( 'error' === $chat_status['type'] ? '#d63638' : '#996800' ) ); ?>"><?php echo esc_html( $chat_status['text'] ); ?></span>
 								</p>
 							<?php endif; ?>
-							<?php $last_hook = ! empty( $o['chat_enabled'] ) ? Telegram_SA_Chat::last_hook() : array(); ?>
+							<?php $last_hook = Telegram_SA_Chat::switched_on( $o ) ? Telegram_SA_Chat::last_hook() : array(); ?>
 							<p class="description" style="margin-top:4px">
 								<strong><?php esc_html_e( 'Last message from Telegram:', 'telegram-sa' ); ?></strong>
 								<?php if ( $last_hook ) : ?>
@@ -496,7 +512,7 @@ JS
 									<?php esc_html_e( 'nothing received yet.', 'telegram-sa' ); ?>
 								<?php endif; ?>
 							</p>
-							<?php if ( ! empty( $o['chat_enabled'] ) ) : ?>
+							<?php if ( Telegram_SA_Chat::switched_on( $o ) ) : ?>
 								<p style="margin:8px 0 4px">
 									<a class="button button-secondary" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=telegram_sa_webhook' ), 'telegram_sa_webhook' ) ); ?>"><?php esc_html_e( 'Connect webhook', 'telegram-sa' ); ?></a>
 								</p>
@@ -554,12 +570,20 @@ JS
 						<th scope="row"><?php esc_html_e( 'Chat button', 'telegram-sa' ); ?></th>
 						<td>
 							<fieldset>
-								<label style="display:block;margin-bottom:6px"><input type="radio" name="<?php echo esc_attr( $name ); ?>[chat_button]" value="text" <?php checked( 'icon' !== $o['chat_button'] ); ?>> <?php esc_html_e( 'Icon and text', 'telegram-sa' ); ?></label>
-								<label style="display:block"><input type="radio" name="<?php echo esc_attr( $name ); ?>[chat_button]" value="icon" <?php checked( 'icon' === $o['chat_button'] ); ?>> <?php esc_html_e( 'Icon only', 'telegram-sa' ); ?></label>
+								<label style="display:block;margin-bottom:6px"><input type="radio" name="<?php echo esc_attr( $name ); ?>[chat_button]" value="text" <?php checked( ! in_array( $o['chat_button'], array( 'icon', 'none' ), true ) ); ?>> <?php esc_html_e( 'Icon and text', 'telegram-sa' ); ?></label>
+								<label style="display:block;margin-bottom:6px"><input type="radio" name="<?php echo esc_attr( $name ); ?>[chat_button]" value="icon" <?php checked( 'icon' === $o['chat_button'] ); ?>> <?php esc_html_e( 'Icon only', 'telegram-sa' ); ?></label>
+									<label style="display:block"><input type="radio" name="<?php echo esc_attr( $name ); ?>[chat_button]" value="none" <?php checked( 'none' === $o['chat_button'] ); ?>> <?php esc_html_e( 'No button: the chat opens only by a click on your element', 'telegram-sa' ); ?></label>
 							</fieldset>
 							<p style="margin:12px 0 4px"><label for="tgsa-tg-chat-label"><?php esc_html_e( 'Text on the button', 'telegram-sa' ); ?></label></p>
 							<input type="text" id="tgsa-tg-chat-label" class="regular-text" name="<?php echo esc_attr( $name ); ?>[chat_label]" value="<?php echo esc_attr( $o['chat_label'] ); ?>" maxlength="30">
 							<?php self::ml_hint(); ?>
+						</td>
+					</tr>
+					<tr>
+						<th scope="row"><label for="tgsa-tg-chat-trigger"><?php esc_html_e( 'Open by click on element', 'telegram-sa' ); ?></label></th>
+						<td>
+							<input type="text" id="tgsa-tg-chat-trigger" class="regular-text code" name="<?php echo esc_attr( $name ); ?>[chat_trigger]" value="<?php echo esc_attr( $o['chat_trigger'] ); ?>" placeholder=".open-chat, #consult">
+							<p class="description"><?php echo wp_kses( __( 'Class or ID of your button, link or menu item: <code>.open-chat</code> or <code>#consult</code>, several separated by commas. A click on it opens the chat window with any button settings, even when the chat button is switched off.', 'telegram-sa' ), self::html() ); ?></p>
 						</td>
 					</tr>
 					<tr>

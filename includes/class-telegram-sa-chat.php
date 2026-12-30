@@ -35,7 +35,14 @@ final class Telegram_SA_Chat {
 	 * ------------------------------------------------------------------ */
 
 	public static function enabled(): bool {
-		return ! empty( telegram_sa_options()['chat_enabled'] ) && Telegram_SA_Api::is_configured();
+		return self::switched_on( telegram_sa_options() ) && Telegram_SA_Api::is_configured();
+	}
+
+	/**
+	 * Чат нужен, если включена кнопка на сайте или задан элемент, по клику на который он открывается.
+	 */
+	public static function switched_on( array $o ): bool {
+		return ! empty( $o['chat_enabled'] ) || '' !== trim( (string) ( $o['chat_trigger'] ?? '' ) );
 	}
 
 	/**
@@ -74,7 +81,7 @@ final class Telegram_SA_Chat {
 			return true;
 		}
 
-		if ( empty( telegram_sa_options()['chat_enabled'] ) ) {
+		if ( ! self::switched_on( telegram_sa_options() ) ) {
 			$result = Telegram_SA_Api::request( 'deleteWebhook' );
 		} else {
 			$result = Telegram_SA_Api::request(
@@ -95,7 +102,7 @@ final class Telegram_SA_Chat {
 		delete_transient( Telegram_SA_Settings::STATUS_KEY );
 		$old = is_array( $old ) ? $old : array();
 		$new = is_array( $new ) ? $new : array();
-		if ( ( $old['token'] ?? '' ) === ( $new['token'] ?? '' ) && ! empty( $old['chat_enabled'] ) === ! empty( $new['chat_enabled'] ) ) {
+		if ( ( $old['token'] ?? '' ) === ( $new['token'] ?? '' ) && self::switched_on( $old ) === self::switched_on( $new ) ) {
 			return;
 		}
 		self::report_sync( self::sync_webhook() );
@@ -639,6 +646,7 @@ final class Telegram_SA_Chat {
 				'error'   => __( 'Could not send. Check your connection and try again.', 'telegram-sa' ),
 				'locale'  => determine_locale(),
 				'emoji'   => self::emoji_enabled(),
+				'trigger' => (string) telegram_sa_options()['chat_trigger'],
 				'i18n'    => array(
 					'open'        => __( 'Open Telegram chat', 'telegram-sa' ),
 					'close'       => __( 'Close Telegram chat', 'telegram-sa' ),
@@ -761,7 +769,7 @@ final class Telegram_SA_Chat {
 		?>
 		<?php $palette = self::palette_style( $o ); ?>
 		<?php $icon_only = 'icon' === $o['chat_button']; ?>
-		<div class="tgsa-chat<?php echo $icon_only ? ' tgsa-chat--icon' : ''; ?>" data-tgsa-chat hidden<?php echo $palette ? ' style="' . esc_attr( $palette ) . '"' : ''; ?>>
+		<div class="tgsa-chat<?php echo $icon_only ? ' tgsa-chat--icon' : ''; ?><?php echo 'none' === $o['chat_button'] || empty( $o['chat_enabled'] ) ? ' tgsa-chat--nobutton' : ''; ?>" data-tgsa-chat hidden<?php echo $palette ? ' style="' . esc_attr( $palette ) . '"' : ''; ?>>
 			<button class="tgsa-chat__toggle" type="button" aria-expanded="false" aria-controls="tgsa-chat-panel" aria-label="<?php esc_attr_e( 'Open Telegram chat', 'telegram-sa' ); ?>"<?php echo $icon_only ? ' title="' . esc_attr( $o['chat_label'] ) . '"' : ''; ?>>
 				<span class="tgsa-chat__icons" aria-hidden="true">
 					<svg class="tgsa-chat__icon tgsa-chat__icon--open" viewBox="0 0 24 24"><path d="M20.5 4.5 3.5 11.2l5.6 2 2.1 6.3 3-3.6 4.6 3.4 1.7-14.8Z"/><path d="m9.1 13.2 8-6.2-5.9 7.2"/></svg>

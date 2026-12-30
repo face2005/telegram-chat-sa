@@ -392,10 +392,20 @@
 		} );
 	}
 
-	// Внешние кнопки темы: <button data-tgsa-chat-open>.
+	// Внешние кнопки темы: <button data-tgsa-chat-open> и селекторы из настроек.
+	const triggers = [ '[data-tgsa-chat-open]' ].concat( String( config.trigger || '' ).split( ',' ) );
+	const isTrigger = ( target ) =>
+		triggers.some( ( selector ) => {
+			try {
+				return !! selector.trim() && !! target.closest( selector.trim() );
+			} catch ( e ) {
+				return false; // Ошибка в одном селекторе не ломает остальные.
+			}
+		} );
+	// Перехват на фазе погружения: меню и попапы темы часто останавливают всплытие клика.
 	document.addEventListener( 'click', ( e ) => {
-		const trigger = e.target.closest( '[data-tgsa-chat-open]' );
-		if ( ! trigger ) {
+		// Клики внутри самого чата не считаются, даже если селектор задан слишком широко.
+		if ( ! e.target.closest || root.contains( e.target ) || ! isTrigger( e.target ) ) {
 			return;
 		}
 		e.preventDefault();
@@ -403,7 +413,7 @@
 		if ( ! state.open ) {
 			open();
 		}
-	} );
+	}, true );
 	closeBtn.addEventListener( 'click', () => {
 		close();
 		restoreFocus();

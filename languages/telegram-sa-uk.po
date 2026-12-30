@@ -563,3 +563,12 @@ msgstr "Емодзі"
 
 msgid "Show the emoji button in the message field"
 msgstr "Показувати кнопку емодзі в полі повідомлення"
+
+msgid "No button: the chat opens only by a click on your element"
+msgstr "Без кнопки: чат відкривається лише за кліком на ваш елемент"
+
+msgid "Open by click on element"
+msgstr "Відкривати за кліком на елемент"
+
+msgid "Class or ID of your button, link or menu item: <code>.open-chat</code> or <code>#consult</code>, several separated by commas. A click on it opens the chat window with any button settings, even when the chat button is switched off."
+msgstr "Клас або ID вашої кнопки, посилання чи пункту меню: <code>.open-chat</code> або <code>#consult</code>, кілька — через кому. Клік по ньому відкриває вікно чату за будь-яких налаштувань кнопки, навіть коли кнопку чату вимкнено."
