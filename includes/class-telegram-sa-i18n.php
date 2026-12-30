@@ -92,7 +92,30 @@ final class Telegram_SA_I18n {
 	 * Язык сообщений в Telegram: язык сайта по умолчанию, а не язык посетителя.
 	 */
 	public static function manager_locale(): string {
-		$locale = (string) get_option( 'WPLANG' );
+		$locale = '';
+
+		// Мультиязычные плагины хранят язык по умолчанию у себя, а не в WPLANG.
+		if ( function_exists( 'pll_default_language' ) ) {
+			$locale = (string) pll_default_language( 'locale' );
+		}
+		if ( '' === $locale && has_filter( 'wpml_default_language' ) ) {
+			$default = (string) apply_filters( 'wpml_default_language', null );
+			$langs   = apply_filters( 'wpml_active_languages', null, array( 'skip_missing' => 0 ) );
+			if ( '' !== $default && is_array( $langs ) && ! empty( $langs[ $default ]['default_locale'] ) ) {
+				$locale = (string) $langs[ $default ]['default_locale'];
+			}
+		}
+
+		// Язык сайта из «Настройки → Общие»; пусто означает en_US (так решает и сам WordPress).
+		if ( '' === $locale ) {
+			$locale = (string) get_option( 'WPLANG' );
+		}
+		if ( '' === $locale && is_multisite() ) {
+			$locale = (string) get_site_option( 'WPLANG' );
+		}
+		if ( '' === $locale && defined( 'WPLANG' ) ) {
+			$locale = (string) WPLANG;
+		}
 
 		return (string) apply_filters( 'telegram_sa_manager_locale', '' !== $locale ? $locale : 'en_US' );
 	}

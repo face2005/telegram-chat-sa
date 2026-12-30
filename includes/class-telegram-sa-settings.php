@@ -11,6 +11,7 @@ final class Telegram_SA_Settings {
 
 	const PAGE         = 'telegram-sa';
 	const NOTICE_KEY   = 'telegram_sa_notice_';
+	const STATUS_KEY   = 'tgsa_webhook_status';
 
 	public static function init(): void {
 		add_action( 'admin_menu', array( __CLASS__, 'menu' ) );
@@ -160,17 +161,29 @@ JS
 			add_settings_error( TELEGRAM_SA_OPTION, 'chat_ids', sprintf( __( 'Skipped invalid chat_id values: %s', 'telegram-sa' ), implode( ', ', $bad ) ) );
 		}
 
+		// Адреса для пересылки писем: почта или маска домена (*@example.com).
+		$mail_all = array_map( 'strtolower', preg_split( '/[\s,;]+/', sanitize_textarea_field( wp_unslash( $input['mail_to'] ?? '' ) ), -1, PREG_SPLIT_NO_EMPTY ) );
+		$mail_ok  = array_values( array_unique( array_filter( $mail_all, array( 'Telegram_SA_Mail', 'is_pattern' ) ) ) );
+		$mail_bad = array_diff( $mail_all, $mail_ok );
+		if ( $mail_bad ) {
+			/* translators: %s: list of rejected email addresses */
+			add_settings_error( TELEGRAM_SA_OPTION, 'mail_to', sprintf( __( 'Skipped invalid email addresses: %s', 'telegram-sa' ), implode( ', ', $mail_bad ) ) );
+		}
+
 		$saved = array(
 			'token'       => sanitize_text_field( wp_unslash( $input['token'] ?? '' ) ),
 			'chat_ids'    => implode( "\n", array_diff( $ids, $bad ) ),
 			'cf7_enabled' => empty( $input['cf7_enabled'] ) ? 0 : 1,
 			'cf7_forms'   => array_values( array_filter( array_map( 'absint', (array) ( $input['cf7_forms'] ?? array() ) ) ) ),
 			'woo_enabled'   => empty( $input['woo_enabled'] ) ? 0 : 1,
+			'mail_mode'     => in_array( $input['mail_mode'] ?? '', array( 'match', 'any' ), true ) ? $input['mail_mode'] : 'off',
+			'mail_to'       => implode( "\n", $mail_ok ),
 			'chat_enabled'  => empty( $input['chat_enabled'] ) ? 0 : 1,
 			'chat_title'    => sanitize_text_field( wp_unslash( $input['chat_title'] ?? '' ) ),
 			'chat_subtitle' => sanitize_text_field( wp_unslash( $input['chat_subtitle'] ?? '' ) ),
 			'chat_welcome'  => sanitize_textarea_field( wp_unslash( $input['chat_welcome'] ?? '' ) ),
 			'chat_link'     => esc_url_raw( trim( wp_unslash( $input['chat_link'] ?? '' ) ), array( 'http', 'https', 'tg' ) ),
+			'chat_voice'    => empty( $input['chat_voice'] ) ? 0 : 1,
 			'chat_button'   => 'icon' === ( $input['chat_button'] ?? '' ) ? 'icon' : 'text',
 			'chat_label'    => sanitize_text_field( wp_unslash( $input['chat_label'] ?? '' ) ),
 			'chat_color_bg'     => (string) sanitize_hex_color( trim( wp_unslash( $input['chat_color_bg'] ?? '' ) ) ),
@@ -227,6 +240,7 @@ JS
 		self::guard( 'telegram_sa_webhook' );
 
 		$result = Telegram_SA_Chat::sync_webhook();
+		delete_transient( self::STATUS_KEY );
 		self::redirect(
 			is_wp_error( $result )
 				? array( 'type' => 'error', 'text' => sprintf( /* translators: %s: error message */ __( 'Webhook: %s', 'telegram-sa' ), $result->get_error_message() ) )
@@ -239,7 +253,20 @@ JS
 	 * Состояние вебхука для страницы настроек.
 	 */
 	private static function webhook_status(): array {
-		$info = Telegram_SA_Api::request( 'getWebhookInfo' );
+		// Ответ Telegram кэшируется на минуту: открытие настроек не должно ждать сеть каждый раз.
+		$cached = get_transient( self::STATUS_KEY );
+		if ( is_array( $cached ) ) {
+			return $cached;
+		}
+
+		$status = self::build_webhook_status();
+		set_transient( self::STATUS_KEY, $status, 'error' === $status['type'] ? 15 : MINUTE_IN_SECONDS );
+
+		return $status;
+	}
+
+	private static function build_webhook_status(): array {
+		$info = Telegram_SA_Api::request( 'getWebhookInfo', array(), 4 );
 		if ( is_wp_error( $info ) ) {
 			return array( 'type' => 'error', 'text' => $info->get_error_message() );
 		}
@@ -488,6 +515,13 @@ JS
 						</td>
 					</tr>
 					<tr>
+						<th scope="row"><?php esc_html_e( 'Voice input', 'telegram-sa' ); ?></th>
+						<td>
+							<label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[chat_voice]" value="1" <?php checked( $o['chat_voice'] ); ?>> <?php esc_html_e( 'Let visitors dictate messages with a microphone', 'telegram-sa' ); ?></label>
+							<p class="description"><?php esc_html_e( 'Speech is turned into text in the message field, and the visitor can correct it before sending. The browser does the recognition (audio may be processed by its vendor, for example Google or Apple). Works over HTTPS in Chrome, Edge and Safari; in browsers without speech recognition the button is not shown.', 'telegram-sa' ); ?></p>
+						</td>
+					</tr>
+					<tr>
 						<th scope="row"><label for="tgsa-tg-chat-title"><?php esc_html_e( 'Chat title', 'telegram-sa' ); ?></label></th>
 						<td><input type="text" id="tgsa-tg-chat-title" class="regular-text" name="<?php echo esc_attr( $name ); ?>[chat_title]" value="<?php echo esc_attr( $o['chat_title'] ); ?>"><?php self::ml_hint(); ?></td>
 					</tr>
@@ -593,6 +627,19 @@ JS
 							<?php else : ?>
 								<p class="description"><?php esc_html_e( 'WooCommerce is not active.', 'telegram-sa' ); ?></p>
 							<?php endif; ?>
+						</td>
+					</tr>
+					<tr>
+						<th scope="row"><?php esc_html_e( 'Other forms (by email)', 'telegram-sa' ); ?></th>
+						<td>
+							<fieldset>
+								<label style="display:block;margin:4px 0"><input type="radio" name="<?php echo esc_attr( $name ); ?>[mail_mode]" value="off" <?php checked( $o['mail_mode'], 'off' ); ?>> <?php esc_html_e( 'Off', 'telegram-sa' ); ?></label>
+								<label style="display:block;margin:4px 0"><input type="radio" name="<?php echo esc_attr( $name ); ?>[mail_mode]" value="match" <?php checked( $o['mail_mode'], 'match' ); ?>> <?php esc_html_e( 'Only emails sent to these addresses:', 'telegram-sa' ); ?></label>
+								<textarea name="<?php echo esc_attr( $name ); ?>[mail_to]" rows="3" class="large-text code" style="max-width:420px" placeholder="info@example.com&#10;*@example.com"><?php echo esc_textarea( $o['mail_to'] ); ?></textarea>
+								<label style="display:block;margin:8px 0 4px"><input type="radio" name="<?php echo esc_attr( $name ); ?>[mail_mode]" value="any" <?php checked( $o['mail_mode'], 'any' ); ?>> <?php esc_html_e( 'All emails the site sends', 'telegram-sa' ); ?></label>
+							</fieldset>
+							<p class="description"><?php esc_html_e( 'Works with any form plugin that delivers submissions by email (WPForms, Elementor, Gravity Forms and others): the email is copied to Telegram. One address per line; *@example.com means any address of the domain. Enter the address your forms send to.', 'telegram-sa' ); ?></p>
+							<p class="description"><?php esc_html_e( '“All emails” also copies messages to your customers, so use it with care. Password reset emails are never forwarded; Contact Form 7 and WooCommerce orders are not duplicated while their own switches above are on.', 'telegram-sa' ); ?></p>
 						</td>
 					</tr>
 					<tr>

@@ -12,9 +12,20 @@ final class Telegram_SA_Woo {
 	const SENT_META = '_telegram_sa_sent';
 
 	public static function init(): void {
+		// Совместимость с HPOS (пользовательские таблицы заказов): плагин работает только через API заказов.
+		add_action(
+			'before_woocommerce_init',
+			static function () {
+				if ( class_exists( '\Automattic\WooCommerce\Utilities\FeaturesUtil' ) ) {
+					\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'custom_order_tables', TELEGRAM_SA_FILE, true );
+				}
+			}
+		);
+
 		if ( ! class_exists( 'WooCommerce' ) ) {
 			return;
 		}
+		add_action( 'telegram_sa_delivery_failed', array( __CLASS__, 'on_failed' ) );
 		// Классический чекаут и блочный (Store API).
 		add_action( 'woocommerce_checkout_order_processed', array( __CLASS__, 'on_order_id' ), 20, 1 );
 		add_action( 'woocommerce_store_api_checkout_order_processed', array( __CLASS__, 'on_order' ), 20, 1 );
@@ -45,8 +56,33 @@ final class Telegram_SA_Woo {
 		);
 		$text = (string) apply_filters( 'telegram_sa_order_message', $text, $order );
 
-		if ( Telegram_SA_Api::send( $text ) ) {
-			$order->update_meta_data( self::SENT_META, time() );
+		if ( '' === trim( $text ) ) {
+			return;
+		}
+
+		// Отметка ставится сразу, чтобы второй хук (классический и блочный чекаут) не создал дубль;
+		// если отправить так и не удалось, обработчик ниже её снимет.
+		$order->update_meta_data( self::SENT_META, time() );
+		$order->save_meta_data();
+
+		if ( ! Telegram_SA_Api::send_async( $text, array( 'order' => (int) $order->get_id() ) ) ) {
+			self::unmark( (int) $order->get_id() );
+		}
+	}
+
+	/**
+	 * Фоновая отправка не удалась после всех попыток: снимаем отметку, чтобы заказ можно было отправить снова.
+	 */
+	public static function on_failed( $ctx ): void {
+		if ( is_array( $ctx ) && ! empty( $ctx['order'] ) ) {
+			self::unmark( (int) $ctx['order'] );
+		}
+	}
+
+	private static function unmark( int $order_id ): void {
+		$order = wc_get_order( $order_id );
+		if ( $order ) {
+			$order->delete_meta_data( self::SENT_META );
 			$order->save_meta_data();
 		}
 	}

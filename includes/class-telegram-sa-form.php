@@ -103,11 +103,18 @@ final class Telegram_SA_Form {
 			wp_send_json_success();
 		}
 
-		$name    = sanitize_text_field( wp_unslash( $_POST['name'] ?? '' ) );
-		$phone   = sanitize_text_field( wp_unslash( $_POST['phone'] ?? '' ) );
-		$message = sanitize_textarea_field( wp_unslash( $_POST['message'] ?? '' ) );
-		$subject = sanitize_text_field( wp_unslash( $_POST['subject'] ?? '' ) );
-		$page    = esc_url_raw( wp_unslash( $_POST['page'] ?? '' ) );
+		// Длину режем до очистки, не полагаясь на maxlength в HTML.
+		$field   = static function ( string $key, int $max ): string {
+			return isset( $_POST[ $key ] ) && is_scalar( $_POST[ $key ] ) ? mb_substr( (string) wp_unslash( $_POST[ $key ] ), 0, $max ) : '';
+		};
+		$name    = sanitize_text_field( $field( 'name', 100 ) );
+		$phone   = sanitize_text_field( $field( 'phone', 30 ) );
+		$message = sanitize_textarea_field( $field( 'message', 2000 ) );
+		$subject = sanitize_text_field( $field( 'subject', 100 ) );
+		$page    = esc_url_raw( $field( 'page', 500 ) );
+		if ( ! Telegram_SA_Api::same_site_url( $page ) ) {
+			$page = '';
+		}
 
 		$errors = array();
 		if ( '' === $name ) {
@@ -120,8 +127,8 @@ final class Telegram_SA_Form {
 			wp_send_json_error( array( 'message' => __( 'Please check the form fields.', 'telegram-sa' ), 'fields' => $errors ), 422 );
 		}
 
-		$ip_key = 'tgsa_rate_' . md5( self::client_ip() );
-		if ( get_transient( $ip_key ) ) {
+		$ip_key = 'tgsa_rate_' . Telegram_SA_Api::visitor_key();
+		if ( get_transient( $ip_key ) || ! Telegram_SA_Api::hit( 'tgsa_rate_h_' . Telegram_SA_Api::visitor_key(), 20, HOUR_IN_SECONDS ) ) {
 			wp_send_json_error( array( 'message' => __( 'You have already sent a message. Please wait a little.', 'telegram-sa' ) ), 429 );
 		}
 
@@ -138,7 +145,7 @@ final class Telegram_SA_Form {
 					$lines[] = '<b>' . $e( __( 'Message', 'telegram-sa' ) ) . ':</b>' . "\n" . $e( mb_substr( $message, 0, 2000 ) );
 				}
 				$lines[] = '';
-				if ( $page && 0 === strpos( $page, home_url() ) ) {
+				if ( $page ) {
 					$lines[] = '🔗 ' . $e( $page );
 				}
 				$lines[] = '🕒 ' . wp_date( 'd.m.Y H:i' );
@@ -160,11 +167,5 @@ final class Telegram_SA_Form {
 		$uri = isset( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : '/';
 
 		return home_url( $uri );
-	}
-
-	private static function client_ip(): string {
-		$ip = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
-
-		return (string) filter_var( $ip, FILTER_VALIDATE_IP );
 	}
 }

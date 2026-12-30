@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: Telegram Chat SA 1.7.1\n"
+"Project-Id-Version: Telegram Chat SA 1.10.0\n"
 "Report-Msgid-Bugs-To: https://shapoval.agency\n"
 "POT-Creation-Date: 2026-12-17 12:13+0000\n"
 "PO-Revision-Date: 2026-12-17 12:13+0000\n"
@@ -75,6 +75,9 @@ msgstr "Напишіть повідомлення."
 
 msgid "Please tell us how to address you."
 msgstr "Вкажіть, як до вас звертатися."
+
+msgid "Too many requests."
+msgstr "Забагато запитів."
 
 msgid "Please wait a second before the next message."
 msgstr "Зачекайте секунду перед наступним повідомленням."
@@ -497,3 +500,60 @@ msgstr "Відкрити в адмінці"
 
 msgid "Online chat with Telegram on your site, plus Contact Form 7 requests, new WooCommerce orders and the [telegram_sa_form] form."
 msgstr "Онлайн-чат з Telegram на сайті, а також заявки з Contact Form 7, нові замовлення WooCommerce і форма [telegram_sa_form]."
+
+msgid "Skipped invalid email addresses: %s"
+msgstr "Пропущено неправильні адреси пошти: %s"
+
+msgid "Other forms (by email)"
+msgstr "Інші форми (поштою)"
+
+msgid "Off"
+msgstr "Вимкнено"
+
+msgid "Only emails sent to these addresses:"
+msgstr "Лише листи на ці адреси:"
+
+msgid "All emails the site sends"
+msgstr "Усі листи сайту"
+
+msgid "Works with any form plugin that delivers submissions by email (WPForms, Elementor, Gravity Forms and others): the email is copied to Telegram. One address per line; *@example.com means any address of the domain. Enter the address your forms send to."
+msgstr "Працює з будь-яким плагіном форм, який надсилає заявки поштою (WPForms, Elementor, Gravity Forms та інші): лист копіюється в Telegram. Одна адреса в рядку; *@example.com — будь-яка адреса домену. Вкажіть адресу, на яку надсилаються ваші форми."
+
+msgid "“All emails” also copies messages to your customers, so use it with care. Password reset emails are never forwarded; Contact Form 7 and WooCommerce orders are not duplicated while their own switches above are on."
+msgstr "«Усі листи» копіює, зокрема, повідомлення вашим клієнтам, тому користуйтеся обережно. Листи скидання пароля не пересилаються ніколи; заявки Contact Form 7 і замовлення WooCommerce не дублюються, поки ввімкнені їхні перемикачі вище."
+
+msgid "Reply to"
+msgstr "Відповісти"
+
+msgid "To"
+msgstr "Кому"
+
+msgid "Attachments: %d (in the email)"
+msgstr "Вкладень: %d (у листі)"
+
+msgid "Voice input"
+msgstr "Голосове введення"
+
+msgid "Let visitors dictate messages with a microphone"
+msgstr "Дозволити відвідувачам диктувати повідомлення в мікрофон"
+
+msgid "Speech is turned into text in the message field, and the visitor can correct it before sending. The browser does the recognition (audio may be processed by its vendor, for example Google or Apple). Works over HTTPS in Chrome, Edge and Safari; in browsers without speech recognition the button is not shown."
+msgstr "Мовлення перетворюється на текст у полі повідомлення, і відвідувач може виправити його перед надсиланням. Розпізнає сам браузер (звук може оброблятися на серверах його розробника, наприклад Google чи Apple). Працює через HTTPS у Chrome, Edge і Safari; у браузерах без розпізнавання мовлення кнопка не показується."
+
+msgid "Dictate a message"
+msgstr "Надиктувати повідомлення"
+
+msgid "Stop dictation"
+msgstr "Зупинити диктування"
+
+msgid "Allow access to the microphone in your browser settings."
+msgstr "Дозвольте доступ до мікрофона в налаштуваннях браузера."
+
+msgid "Microphone not found."
+msgstr "Мікрофон не знайдено."
+
+msgid "Voice input is not available right now. Please type your message."
+msgstr "Голосове введення зараз недоступне. Напишіть повідомлення, будь ласка."
+
+msgid "Listening…"
+msgstr "Слухаю…"

@@ -92,6 +92,7 @@ final class Telegram_SA_Chat {
 	}
 
 	public static function on_options_saved( $old, $new ): void {
+		delete_transient( Telegram_SA_Settings::STATUS_KEY );
 		$old = is_array( $old ) ? $old : array();
 		$new = is_array( $new ) ? $new : array();
 		if ( ( $old['token'] ?? '' ) === ( $new['token'] ?? '' ) && ! empty( $old['chat_enabled'] ) === ! empty( $new['chat_enabled'] ) ) {
@@ -188,15 +189,16 @@ final class Telegram_SA_Chat {
 		$code    = self::code( $session );
 		$thread  = self::thread( $code );
 
-		$text = trim( sanitize_textarea_field( (string) $request->get_param( 'text' ) ) );
+		// Длину режем до очистки: на сервере нельзя полагаться на maxlength в HTML.
+		$text = trim( sanitize_textarea_field( self::param( $request, 'text', self::MAX_LENGTH ) ) );
 		if ( '' === $text ) {
 			return self::error( __( 'Please write a message.', 'telegram-sa' ), 422, 'text' );
 		}
 		$text = mb_substr( $text, 0, self::MAX_LENGTH );
 
 		if ( '' === $thread['name'] ) {
-			$name    = mb_substr( trim( sanitize_text_field( (string) $request->get_param( 'name' ) ) ), 0, 60 );
-			$contact = mb_substr( trim( sanitize_text_field( (string) $request->get_param( 'contact' ) ) ), 0, 80 );
+			$name    = trim( sanitize_text_field( self::param( $request, 'name', 60 ) ) );
+			$contact = trim( sanitize_text_field( self::param( $request, 'contact', 80 ) ) );
 			if ( '' === $name ) {
 				return self::error( __( 'Please tell us how to address you.', 'telegram-sa' ), 422, 'name' );
 			}
@@ -204,20 +206,21 @@ final class Telegram_SA_Chat {
 			$thread['contact'] = $contact;
 		}
 
-		// Не чаще раза в 2 секунды в одном чате и не больше 30 сообщений за 10 минут с IP.
+		// Не чаще раза в 2 секунды в одном чате, не больше 30 сообщений за 10 минут на сессию
+		// и 60 — с одного адреса (за прокси адрес общий, поэтому лимит по сессии отдельный).
 		if ( get_transient( 'tgsa_chat_lock_' . $code ) ) {
 			return self::error( __( 'Please wait a second before the next message.', 'telegram-sa' ), 429 );
 		}
-		$ip_key = 'tgsa_chat_ip_' . md5( self::client_ip() );
-		$count  = (int) get_transient( $ip_key );
-		if ( $count >= 30 ) {
+		if (
+			! Telegram_SA_Api::hit( 'tgsa_chat_s_' . $code, 30, 10 * MINUTE_IN_SECONDS )
+			|| ! Telegram_SA_Api::hit( 'tgsa_chat_ip_' . Telegram_SA_Api::visitor_key(), 60, 10 * MINUTE_IN_SECONDS )
+		) {
 			return self::error( __( 'Too many messages. Please try again a little later.', 'telegram-sa' ), 429 );
 		}
 		set_transient( 'tgsa_chat_lock_' . $code, 1, 2 );
-		set_transient( $ip_key, $count + 1, 10 * MINUTE_IN_SECONDS );
 
-		$page = esc_url_raw( (string) $request->get_param( 'page' ) );
-		if ( $page && 0 !== strpos( $page, home_url() ) ) {
+		$page = esc_url_raw( self::param( $request, 'page', 500 ) );
+		if ( $page && ! Telegram_SA_Api::same_site_url( $page ) ) {
 			$page = '';
 		}
 
@@ -233,7 +236,9 @@ final class Telegram_SA_Chat {
 			return self::error( __( 'Could not send the message. Please try again.', 'telegram-sa' ), 502 );
 		}
 
-		// Перечитываем: за время запроса к Telegram мог прийти ответ менеджера.
+		// Перечитываем под блокировкой: за время запроса к Telegram мог прийти ответ менеджера,
+		// и запись без блокировки затёрла бы его.
+		$locked           = Telegram_SA_Api::lock( $code );
 		$fresh            = self::thread( $code );
 		$fresh['name']    = $thread['name'];
 		$fresh['contact'] = $thread['contact'];
@@ -242,6 +247,9 @@ final class Telegram_SA_Chat {
 		}
 		$fresh = self::append( $fresh, 'user', $text );
 		self::save( $code, $fresh );
+		if ( $locked ) {
+			Telegram_SA_Api::unlock( $code );
+		}
 
 		return self::response(
 			array(
@@ -255,7 +263,17 @@ final class Telegram_SA_Chat {
 	 * Окно чата забирает новые сообщения.
 	 */
 	public static function rest_poll( WP_REST_Request $request ) {
-		$thread = self::thread( self::code( (string) $request->get_param( 'session' ) ) );
+		$code = self::code( (string) $request->get_param( 'session' ) );
+
+		// Опрос: не чаще 5 раз за 10 секунд на сессию и 120 раз в минуту с одного адреса.
+		if ( ! Telegram_SA_Api::hit( 'tgsa_poll_s_' . $code, 5, 10 ) || ! Telegram_SA_Api::hit( 'tgsa_poll_ip_' . Telegram_SA_Api::visitor_key(), 120, MINUTE_IN_SECONDS ) ) {
+			$response = self::error( __( 'Too many requests.', 'telegram-sa' ), 429 );
+			$response->header( 'Retry-After', '10' );
+
+			return $response;
+		}
+
+		$thread = self::thread( $code );
 
 		return self::response(
 			array(
@@ -324,14 +342,37 @@ final class Telegram_SA_Chat {
 			return new WP_REST_Response( array( 'ok' => true ), 200 );
 		}
 
-		$thread = self::thread( $code );
+		// Чтение и запись диалога — под блокировкой, чтобы не потерять сообщение посетителя,
+		// которое сайт записывает одновременно.
+		$update_id = is_array( $update ) && isset( $update['update_id'] ) ? (int) $update['update_id'] : 0;
+		$locked    = Telegram_SA_Api::lock( $code );
+		$thread    = self::thread( $code );
+
 		if ( ! $thread['messages'] ) {
+			if ( $locked ) {
+				Telegram_SA_Api::unlock( $code );
+			}
 			self::hook_log( 'no_thread', $chat_id );
 			self::notify_manager( $chat_id, $message_id, __( 'Chat not found: it has expired or the visitor cleared their browser data.', 'telegram-sa' ) );
 			return new WP_REST_Response( array( 'ok' => true ), 200 );
 		}
 
+		// Telegram повторяет доставку, если вебхук не ответил вовремя: тот же update не добавляем дважды.
+		if ( $update_id && in_array( $update_id, $thread['updates'], true ) ) {
+			if ( $locked ) {
+				Telegram_SA_Api::unlock( $code );
+			}
+			return new WP_REST_Response( array( 'ok' => true ), 200 );
+		}
+		if ( $update_id ) {
+			$thread['updates'][] = $update_id;
+			$thread['updates']   = array_slice( $thread['updates'], -20 );
+		}
+
 		self::save( $code, self::append( $thread, 'manager', mb_substr( $text, 0, 4000 ) ) );
+		if ( $locked ) {
+			Telegram_SA_Api::unlock( $code );
+		}
 		self::hook_log( 'delivered', $chat_id );
 
 		// Отметка в Telegram, что ответ доставлен на сайт.
@@ -341,7 +382,8 @@ final class Telegram_SA_Chat {
 				'chat_id'    => $chat_id,
 				'message_id' => $message_id,
 				'reaction'   => wp_json_encode( array( array( 'type' => 'emoji', 'emoji' => '👍' ) ) ),
-			)
+			),
+			5
 		);
 
 		return new WP_REST_Response( array( 'ok' => true ), 200 );
@@ -351,6 +393,16 @@ final class Telegram_SA_Chat {
 	 * Что вебхук сделал с последним сообщением из Telegram — для диагностики в настройках.
 	 */
 	private static function hook_log( string $result, string $chat_id = '' ): void {
+		// Публичный адрес: одинаковые отказы (например, неверный секрет) пишем в базу не чаще раза в минуту.
+		$prev = get_option( self::HOOK_OPTION );
+		if (
+			'delivered' !== $result && is_array( $prev )
+			&& ( $prev['result'] ?? '' ) === $result && (string) ( $prev['chat_id'] ?? '' ) === $chat_id
+			&& time() - (int) ( $prev['time'] ?? 0 ) < MINUTE_IN_SECONDS
+		) {
+			return;
+		}
+
 		update_option(
 			self::HOOK_OPTION,
 			array(
@@ -427,6 +479,7 @@ final class Telegram_SA_Chat {
 			is_array( $thread ) ? $thread : array(),
 			array(
 				'seq'      => 0,
+				'updates'  => array(),
 				'name'     => '',
 				'contact'  => '',
 				'page'     => '',
@@ -504,7 +557,8 @@ final class Telegram_SA_Chat {
 				'chat_id'          => $chat_id,
 				'text'             => '⚠️ ' . $text,
 				'reply_parameters' => wp_json_encode( array( 'message_id' => $message_id, 'allow_sending_without_reply' => true ) ),
-			)
+			),
+			5
 		);
 	}
 
@@ -551,10 +605,13 @@ final class Telegram_SA_Chat {
 		return $response;
 	}
 
-	private static function client_ip(): string {
-		$ip = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+	/**
+	 * Строковый параметр запроса, обрезанный до $max символов (до любой очистки).
+	 */
+	private static function param( WP_REST_Request $request, string $key, int $max ): string {
+		$value = $request->get_param( $key );
 
-		return (string) filter_var( $ip, FILTER_VALIDATE_IP );
+		return is_scalar( $value ) ? mb_substr( (string) $value, 0, $max ) : '';
 	}
 
 	/* ------------------------------------------------------------------
@@ -590,6 +647,11 @@ final class Telegram_SA_Chat {
 					'emoji'       => __( 'Insert emoji', 'telegram-sa' ),
 					'soundOn'     => __( 'Turn sound on', 'telegram-sa' ),
 					'soundOff'    => __( 'Turn sound off', 'telegram-sa' ),
+					'voiceStart'  => __( 'Dictate a message', 'telegram-sa' ),
+					'voiceStop'   => __( 'Stop dictation', 'telegram-sa' ),
+					'voiceDenied' => __( 'Allow access to the microphone in your browser settings.', 'telegram-sa' ),
+					'voiceNoMic'  => __( 'Microphone not found.', 'telegram-sa' ),
+					'voiceError'  => __( 'Voice input is not available right now. Please type your message.', 'telegram-sa' ),
 				),
 			)
 		);
@@ -709,7 +771,7 @@ final class Telegram_SA_Chat {
 				<span class="tgsa-chat__badge" hidden></span>
 			</button>
 
-			<section class="tgsa-chat__panel" id="tgsa-chat-panel" role="dialog" aria-label="<?php echo esc_attr( $o['chat_title'] ); ?>" hidden>
+			<section class="tgsa-chat__panel" id="tgsa-chat-panel" role="dialog" aria-modal="false" tabindex="-1" aria-label="<?php echo esc_attr( $o['chat_title'] ); ?>" hidden>
 				<header class="tgsa-chat__head">
 					<span class="tgsa-chat__head-icon" aria-hidden="true">
 						<svg viewBox="0 0 24 24"><path d="M20.5 4.5 3.5 11.2l5.6 2 2.1 6.3 3-3.6 4.6 3.4 1.7-14.8Z"/><path d="m9.1 13.2 8-6.2-5.9 7.2"/></svg>
@@ -742,6 +804,12 @@ final class Telegram_SA_Chat {
 						<input class="tgsa-chat__input" type="text" name="contact" maxlength="80" autocomplete="tel" placeholder="<?php esc_attr_e( 'Phone or email (optional)', 'telegram-sa' ); ?>" aria-label="<?php esc_attr_e( 'Phone or email', 'telegram-sa' ); ?>">
 					</div>
 					<div class="tgsa-chat__hp" aria-hidden="true"><input type="text" name="website" tabindex="-1" autocomplete="off"></div>
+					<?php if ( ! empty( $o['chat_voice'] ) ) : ?>
+						<div class="tgsa-chat__wave" hidden>
+							<span class="tgsa-chat__wave-text" role="status"><?php esc_html_e( 'Listening…', 'telegram-sa' ); ?></span>
+							<span class="tgsa-chat__wave-bars" aria-hidden="true"></span>
+						</div>
+					<?php endif; ?>
 					<div class="tgsa-chat__compose">
 						<?php if ( self::emoji_enabled() ) : ?>
 							<button class="tgsa-chat__emoji" type="button" aria-expanded="false" aria-controls="tgsa-chat-emoji" aria-label="<?php esc_attr_e( 'Insert emoji', 'telegram-sa' ); ?>" title="<?php esc_attr_e( 'Insert emoji', 'telegram-sa' ); ?>">
@@ -750,8 +818,14 @@ final class Telegram_SA_Chat {
 							<div class="tgsa-chat__emoji-panel" id="tgsa-chat-emoji" hidden></div>
 						<?php endif; ?>
 						<textarea class="tgsa-chat__textarea" name="text" rows="1" maxlength="<?php echo (int) self::MAX_LENGTH; ?>" placeholder="<?php esc_attr_e( 'Write a message…', 'telegram-sa' ); ?>" aria-label="<?php esc_attr_e( 'Message', 'telegram-sa' ); ?>"></textarea>
+						<?php if ( ! empty( $o['chat_voice'] ) ) : ?>
+							<button class="tgsa-chat__voice" type="button" aria-pressed="false" aria-label="<?php esc_attr_e( 'Dictate a message', 'telegram-sa' ); ?>" title="<?php esc_attr_e( 'Dictate a message', 'telegram-sa' ); ?>" hidden>
+								<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6"/></svg>
+							</button>
+						<?php endif; ?>
 						<button class="tgsa-chat__send" type="submit" aria-label="<?php esc_attr_e( 'Send', 'telegram-sa' ); ?>">
 							<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12 20 4.5 15.5 20l-3-6.5-8-1.5Z"/><path d="m12.5 13.5 3.5-5"/></svg>
+							<span><?php esc_html_e( 'Send', 'telegram-sa' ); ?></span>
 						</button>
 					</div>
 					<p class="tgsa-chat__error" role="alert"></p>

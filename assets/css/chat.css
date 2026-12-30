@@ -158,6 +158,11 @@
 
 /* ---------- Окно ---------- */
 
+/* Фокус программно переводится в окно (tabindex="-1"): рамка вокруг всего окна не нужна. */
+.tgsa-chat__panel:focus {
+	outline: 0;
+}
+
 .tgsa-chat__panel {
 	position: absolute;
 	right: 0;
@@ -294,8 +299,6 @@
 	padding: 18px 16px;
 	overflow-y: auto;
 	overscroll-behavior: contain;
-	scrollbar-width: thin;
-	scrollbar-color: var(--jc-soft) transparent;
 }
 
 .tgsa-chat__list {
@@ -381,6 +384,13 @@
 	color: var(--jc-muted);
 }
 
+/* Подсказка в узком поле не переносится на вторую строку. */
+.tgsa-chat .tgsa-chat__textarea::placeholder {
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
 .tgsa-chat .tgsa-chat__input:focus,
 .tgsa-chat .tgsa-chat__textarea:focus {
 	outline: none;
@@ -402,31 +412,38 @@
 
 .tgsa-chat__compose {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: flex-end;
 	gap: 8px;
 }
 
 .tgsa-chat .tgsa-chat__textarea {
 	flex: 1;
+	min-width: 0;
 	min-height: 42px;
 	max-height: 140px;
 	resize: none;
 }
 
+/* Отдельной строкой под полем, на всю ширину. */
 .tgsa-chat .tgsa-chat__send {
-	display: grid;
-	flex: none;
-	place-items: center;
-	width: 42px;
-	height: 42px;
+	display: flex;
+	flex: 0 0 100%;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	width: 100%;
+	height: 44px;
 	padding: 0;
 	border: 0;
 	border-radius: 0;
 	background: var(--jc-gold);
 	color: var(--jc-bg);
 	box-shadow: none;
+	font: inherit;
+	font-weight: 600;
 	text-transform: none;
-	letter-spacing: 0;
+	letter-spacing: .02em;
 	cursor: pointer;
 	transition: opacity .2s;
 }
@@ -464,6 +481,86 @@
 
 .tgsa-chat__tg:hover {
 	color: var(--jc-gold);
+}
+
+/* ---------- Голосовой ввод ---------- */
+
+.tgsa-chat .tgsa-chat__voice {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 42px;
+	height: 42px;
+	padding: 0;
+	border: 1px solid var(--jc-line);
+	border-radius: 50%;
+	background: none;
+	box-shadow: none;
+	color: var(--jc-gold);
+	cursor: pointer;
+	transition: background .2s;
+}
+
+.tgsa-chat .tgsa-chat__voice[hidden] {
+	display: none;
+}
+
+.tgsa-chat .tgsa-chat__voice:hover,
+.tgsa-chat .tgsa-chat__voice:focus {
+	background: var(--jc-soft);
+	color: var(--jc-gold);
+}
+
+.tgsa-chat .tgsa-chat__voice:focus-visible {
+	outline: 2px solid var(--jc-gold);
+	outline-offset: 2px;
+}
+
+/* Идёт запись: кнопка залита акцентом и пульсирует. */
+.tgsa-chat .tgsa-chat__voice.is-recording {
+	background: var(--jc-gold);
+	color: var(--jc-bg);
+	animation: tgsa-chat-rec 1.4s ease-out infinite;
+}
+
+@keyframes tgsa-chat-rec {
+	from {
+		box-shadow: 0 0 0 0 var(--jc-line);
+	}
+	to {
+		box-shadow: 0 0 0 8px transparent;
+	}
+}
+
+/* Диаграмма громкости во время диктовки. */
+.tgsa-chat__wave {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	margin-bottom: 8px;
+	color: var(--jc-gold);
+	font-size: 12px;
+}
+
+.tgsa-chat__wave[hidden] {
+	display: none;
+}
+
+.tgsa-chat__wave-bars {
+	display: flex;
+	flex: 1;
+	align-items: center;
+	justify-content: space-between;
+	height: 28px;
+}
+
+.tgsa-chat__wave-bars i {
+	width: 3px;
+	height: 100%;
+	border-radius: 2px;
+	background: currentColor;
+	transform: scaleY(.12);
+	transition: transform .08s linear;
 }
 
 /* ---------- Эмодзи ---------- */
@@ -531,6 +628,43 @@
 
 .tgsa-chat__emoji-panel button:hover {
 	background: var(--jc-soft);
+}
+
+/* ---------- Полосы прокрутки: тонкие, в цветах чата, без стрелок ---------- */
+
+.tgsa-chat__body::-webkit-scrollbar,
+.tgsa-chat__emoji-panel::-webkit-scrollbar,
+.tgsa-chat .tgsa-chat__textarea::-webkit-scrollbar {
+	width: 6px;
+}
+
+.tgsa-chat__body::-webkit-scrollbar-track,
+.tgsa-chat__emoji-panel::-webkit-scrollbar-track,
+.tgsa-chat .tgsa-chat__textarea::-webkit-scrollbar-track {
+	background: transparent;
+}
+
+.tgsa-chat__body::-webkit-scrollbar-thumb,
+.tgsa-chat__emoji-panel::-webkit-scrollbar-thumb,
+.tgsa-chat .tgsa-chat__textarea::-webkit-scrollbar-thumb {
+	border-radius: 3px;
+	background: var(--jc-line);
+}
+
+.tgsa-chat__body::-webkit-scrollbar-button,
+.tgsa-chat__emoji-panel::-webkit-scrollbar-button,
+.tgsa-chat .tgsa-chat__textarea::-webkit-scrollbar-button {
+	display: none;
+}
+
+/* Firefox. В Chrome эти свойства отменили бы оформление выше, поэтому только по условию. */
+@supports not selector(::-webkit-scrollbar) {
+	.tgsa-chat__body,
+	.tgsa-chat__emoji-panel,
+	.tgsa-chat .tgsa-chat__textarea {
+		scrollbar-width: thin;
+		scrollbar-color: var(--jc-line) transparent;
+	}
 }
 
 /* ---------- Защита кнопок от стилей темы (hover/focus у button) ---------- */
@@ -644,7 +778,8 @@
 /* /max-width: 375px */
 
 @media (prefers-reduced-motion: reduce) {
-	.tgsa-chat__panel {
+	.tgsa-chat__panel,
+	.tgsa-chat .tgsa-chat__voice.is-recording {
 		animation: none;
 	}
 

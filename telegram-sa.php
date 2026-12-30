@@ -3,7 +3,7 @@
  * Plugin Name:       Telegram Chat SA
  * Plugin URI:        https://shapoval.agency
  * Description:       Online chat with Telegram on your site, plus Contact Form 7 requests, new WooCommerce orders and the [telegram_sa_form] form.
- * Version:           1.7.1
+ * Version:           1.10.2
  * Author:            Shapoval Agency
  * Author URI:        https://shapoval.agency
  * Requires PHP:      7.4
@@ -17,7 +17,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'TELEGRAM_SA_VERSION', '1.7.1' );
+define( 'TELEGRAM_SA_VERSION', '1.10.2' );
 define( 'TELEGRAM_SA_FILE', __FILE__ );
 define( 'TELEGRAM_SA_DIR', plugin_dir_path( __FILE__ ) );
 define( 'TELEGRAM_SA_URL', plugin_dir_url( __FILE__ ) );
@@ -28,6 +28,7 @@ require_once TELEGRAM_SA_DIR . 'includes/class-telegram-sa-api.php';
 require_once TELEGRAM_SA_DIR . 'includes/class-telegram-sa-settings.php';
 require_once TELEGRAM_SA_DIR . 'includes/class-telegram-sa-cf7.php';
 require_once TELEGRAM_SA_DIR . 'includes/class-telegram-sa-woo.php';
+require_once TELEGRAM_SA_DIR . 'includes/class-telegram-sa-mail.php';
 require_once TELEGRAM_SA_DIR . 'includes/class-telegram-sa-form.php';
 require_once TELEGRAM_SA_DIR . 'includes/class-telegram-sa-chat.php';
 
@@ -41,11 +42,14 @@ function telegram_sa_defaults(): array {
 		'cf7_enabled'   => 1,
 		'cf7_forms'     => array(),
 		'woo_enabled'   => 1,
+		'mail_mode'     => 'off', // off — не пересылать, match — письма на выбранные адреса, any — все письма сайта.
+		'mail_to'       => '',
 		'chat_enabled'  => 0,
 		'chat_title'    => __( 'Online consultant', 'telegram-sa' ),
 		'chat_subtitle' => __( 'We usually reply within a few minutes', 'telegram-sa' ),
 		'chat_welcome'  => __( 'Welcome! Write your question — a manager will reply right here in this window.', 'telegram-sa' ),
 		'chat_link'     => '',
+		'chat_voice'    => 0, // Голосовой ввод: кнопка микрофона в поле сообщения.
 		'chat_button'   => 'text', // text — иконка и текст, icon — только иконка.
 		'chat_label'    => __( 'Telegram chat', 'telegram-sa' ),
 		// Цвета окна чата: пусто — стандартная палитра.
@@ -93,6 +97,9 @@ function telegram_sa_send( string $text ): bool {
 }
 add_action( 'telegram_sa_send', 'telegram_sa_send' );
 
+// Фоновая отправка (CF7, заказы): WP-Cron или Action Scheduler.
+add_action( 'telegram_sa_deliver', array( 'Telegram_SA_Api', 'deliver' ), 10, 3 );
+
 /**
  * Показан ли онлайн-чат на текущей странице.
  * Любой элемент с атрибутом data-tgsa-chat-open открывает окно чата.
@@ -108,6 +115,7 @@ add_action(
 		Telegram_SA_Settings::init();
 		Telegram_SA_Cf7::init();
 		Telegram_SA_Woo::init();
+		Telegram_SA_Mail::init();
 		Telegram_SA_Form::init();
 		Telegram_SA_Chat::init();
 	}

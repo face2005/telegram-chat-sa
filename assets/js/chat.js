@@ -231,6 +231,7 @@
 	let timer = 0;
 	let polling = false;
 	let historyLoaded = false;
+	let failures = 0;
 
 	const schedule = () => {
 		window.clearTimeout( timer );
@@ -238,7 +239,10 @@
 			return;
 		}
 		// В фоновой вкладке опрашиваем реже, но не перестаём — чтобы прозвучал ответ.
-		timer = window.setTimeout( poll, state.open && ! document.hidden ? POLL_OPEN : POLL_IDLE );
+		// После ошибок (сеть, лимит 429) пауза удваивается, но не больше минуты.
+		const base = state.open && ! document.hidden ? POLL_OPEN : POLL_IDLE;
+		const delay = Math.min( base * Math.pow( 2, Math.min( failures, 4 ) ), 60000 );
+		timer = window.setTimeout( poll, delay );
 	};
 
 	const poll = async () => {
@@ -255,8 +259,10 @@
 			}
 			render( json.messages );
 			historyLoaded = true;
+			failures = 0;
 		} catch ( e ) {
-			// Временная ошибка сети — попробуем на следующем круге.
+			// Временная ошибка сети или лимит запросов — повторим позже, с растущей паузой.
+			failures++;
 		} finally {
 			polling = false;
 			schedule();
@@ -265,9 +271,60 @@
 
 	/* ---------- Открытие / закрытие ---------- */
 
+	// На узких экранах окно занимает весь экран (см. chat.css) и ведёт себя как модальное.
+	const fullscreen = window.matchMedia( '(max-width: 576px)' );
+	let opener = null;
+
+	const focusables = () =>
+		Array.from( panel.querySelectorAll( 'a[href], button, input, textarea, select, [tabindex]:not([tabindex="-1"])' ) ).filter(
+			( el ) => ! el.disabled && ! el.closest( '[hidden]' ) && el.offsetParent !== null
+		);
+
+	const syncModal = () => {
+		panel.setAttribute( 'aria-modal', state.open && fullscreen.matches ? 'true' : 'false' );
+	};
+	if ( fullscreen.addEventListener ) {
+		fullscreen.addEventListener( 'change', syncModal );
+	}
+
+	// Фокус не должен уходить на страницу за полноэкранным окном.
+	panel.addEventListener( 'keydown', ( e ) => {
+		if ( 'Tab' !== e.key || ! state.open || ! fullscreen.matches ) {
+			return;
+		}
+		const items = focusables();
+		if ( ! items.length ) {
+			return;
+		}
+		const first = items[ 0 ];
+		const last = items[ items.length - 1 ];
+		if ( e.shiftKey && ( document.activeElement === first || document.activeElement === panel ) ) {
+			e.preventDefault();
+			last.focus();
+		} else if ( ! e.shiftKey && document.activeElement === last ) {
+			e.preventDefault();
+			first.focus();
+		}
+	} );
+	document.addEventListener( 'focusin', ( e ) => {
+		if ( state.open && fullscreen.matches && ! panel.contains( e.target ) ) {
+			panel.focus( { preventScroll: true } );
+		}
+	} );
+
+	const restoreFocus = () => {
+		const target = opener && document.contains( opener ) && opener.offsetParent !== null ? opener : toggle;
+		opener = null;
+		target.focus();
+	};
+
 	const open = () => {
+		if ( ! state.open && ! root.contains( document.activeElement ) ) {
+			opener = document.activeElement;
+		}
 		state.open = true;
 		panel.hidden = false;
+		syncModal();
 		root.classList.add( 'is-open' );
 		toggle.setAttribute( 'aria-expanded', 'true' );
 		toggle.setAttribute( 'aria-label', i18n.close );
@@ -279,13 +336,18 @@
 		const focusTarget = state.named ? textarea : form.elements.name;
 		if ( window.matchMedia( '(hover: hover)' ).matches ) {
 			focusTarget.focus( { preventScroll: true } );
+		} else {
+			// На touch-устройствах поле сразу не фокусируем (выскочит клавиатура), но фокус переводим в диалог.
+			panel.focus( { preventScroll: true } );
 		}
 		poll();
 	};
 
 	const close = () => {
+		cancelVoice();
 		state.open = false;
 		panel.hidden = true;
+		syncModal();
 		root.classList.remove( 'is-open' );
 		toggle.setAttribute( 'aria-expanded', 'false' );
 		toggle.setAttribute( 'aria-label', i18n.open );
@@ -344,12 +406,12 @@
 	} );
 	closeBtn.addEventListener( 'click', () => {
 		close();
-		toggle.focus();
+		restoreFocus();
 	} );
 	document.addEventListener( 'keydown', ( e ) => {
 		if ( 'Escape' === e.key && state.open ) {
 			close();
-			toggle.focus();
+			restoreFocus();
 		}
 	} );
 	document.addEventListener( 'visibilitychange', () => {
@@ -427,11 +489,199 @@
 		} );
 	}
 
+	/* ---------- Голосовой ввод: распознавание речи средствами браузера ---------- */
+
+	// Кнопка есть в разметке, только если голосовой ввод включён в настройках.
+	const voiceBtn = root.querySelector( '.tgsa-chat__voice' );
+	const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+	let recognition = null;
+
+	/* Диаграмма громкости под время диктовки: видно, что голос слышно. */
+	const wave = root.querySelector( '.tgsa-chat__wave' );
+	const bars = [];
+	// Второй захват микрофона на телефонах и в Safari может помешать распознаванию,
+	// поэтому настоящую громкость измеряем только в настольных Chrome и Edge,
+	// в остальных столбики двигаются, пока браузер слышит речь.
+	const canMeasure = /Chrome\//.test( window.navigator.userAgent ) && ! /Android|Mobile/i.test( window.navigator.userAgent );
+	let meter = null;
+	let speaking = false;
+	let heardAt = 0;
+
+	const stopMeter = () => {
+		if ( ! meter ) {
+			return;
+		}
+		window.clearInterval( meter.timer );
+		if ( meter.stream ) {
+			meter.stream.getTracks().forEach( ( track ) => track.stop() );
+		}
+		if ( meter.ctx ) {
+			meter.ctx.close();
+		}
+		meter = null;
+		wave.hidden = true;
+	};
+
+	const startMeter = () => {
+		if ( ! wave ) {
+			return;
+		}
+		const box = wave.querySelector( '.tgsa-chat__wave-bars' );
+		while ( bars.length < 32 ) {
+			bars.push( box.appendChild( document.createElement( 'i' ) ) );
+		}
+		const levels = bars.map( () => 0 );
+		const current = { stream: null, ctx: null, analyser: null, data: null };
+		meter = current;
+		speaking = false;
+		heardAt = 0;
+		bars.forEach( ( bar ) => {
+			bar.style.transform = '';
+		} );
+		wave.hidden = false;
+
+		current.timer = window.setInterval( () => {
+			let level = 0;
+			if ( current.analyser ) {
+				current.analyser.getByteTimeDomainData( current.data );
+				const sum = current.data.reduce( ( acc, v ) => acc + Math.pow( ( v - 128 ) / 128, 2 ), 0 );
+				level = Math.min( 1, Math.sqrt( sum / current.data.length ) * 5 );
+			} else if ( speaking || Date.now() - heardAt < 700 ) {
+				level = 0.25 + Math.random() * 0.75;
+			}
+			// Новое значение справа, старые уезжают влево.
+			levels.shift();
+			levels.push( level );
+			bars.forEach( ( bar, i ) => {
+				bar.style.transform = 'scaleY(' + Math.max( 0.12, levels[ i ] ).toFixed( 2 ) + ')';
+			} );
+		}, 80 );
+
+		const AudioCtx = window.AudioContext || window.webkitAudioContext;
+		if ( ! canMeasure || ! AudioCtx || ! window.navigator.mediaDevices ) {
+			return;
+		}
+		// Контекст создаём сразу, по клику: позже браузер может не дать его запустить.
+		current.ctx = new AudioCtx();
+		window.navigator.mediaDevices.getUserMedia( { audio: true } ).then(
+			( stream ) => {
+				// Пока ждали разрешения, диктовку могли уже остановить.
+				if ( current !== meter ) {
+					stream.getTracks().forEach( ( track ) => track.stop() );
+					return;
+				}
+				current.stream = stream;
+				current.analyser = current.ctx.createAnalyser();
+				current.analyser.fftSize = 512;
+				current.data = new Uint8Array( current.analyser.fftSize );
+				current.ctx.createMediaStreamSource( stream ).connect( current.analyser );
+				current.ctx.resume();
+			},
+			() => {
+				// Отказ в доступе покажет само распознавание.
+			}
+		);
+	};
+
+	const syncVoice = ( recording ) => {
+		stopMeter();
+		if ( recording ) {
+			startMeter();
+		}
+		const label = recording ? i18n.voiceStop : i18n.voiceStart;
+		voiceBtn.classList.toggle( 'is-recording', recording );
+		voiceBtn.setAttribute( 'aria-pressed', recording ? 'true' : 'false' );
+		voiceBtn.setAttribute( 'aria-label', label );
+		voiceBtn.title = label;
+	};
+
+	// Прервать диктовку: всё, что уже в поле, остаётся, запоздавшие результаты не принимаются.
+	const cancelVoice = () => {
+		if ( ! recognition ) {
+			return;
+		}
+		const current = recognition;
+		recognition = null;
+		current.abort();
+		syncVoice( false );
+	};
+
+	const startVoice = () => {
+		const current = new Recognition();
+		const before = textarea.value.replace( /\s+$/, '' );
+		const max = parseInt( textarea.getAttribute( 'maxlength' ), 10 ) || Infinity;
+
+		current.lang = String( config.locale || document.documentElement.lang ).split( /[_-]/ ).slice( 0, 2 ).join( '-' );
+		current.interimResults = true;
+		// Chrome на Android в непрерывном режиме дублирует фразы — там слушаем по одной.
+		current.continuous = ! /Android/i.test( window.navigator.userAgent );
+
+		current.onresult = ( e ) => {
+			if ( current !== recognition ) {
+				return;
+			}
+			heardAt = Date.now();
+			const spoken = Array.from( e.results, ( r ) => r[ 0 ].transcript.trim() ).filter( Boolean ).join( ' ' );
+			textarea.value = [ before, spoken ].filter( Boolean ).join( ' ' ).slice( 0, max );
+			autosize();
+			textarea.scrollTop = textarea.scrollHeight;
+		};
+		current.onspeechstart = () => {
+			speaking = true;
+		};
+		current.onspeechend = () => {
+			speaking = false;
+		};
+		current.onerror = ( e ) => {
+			if ( current !== recognition || 'aborted' === e.error || 'no-speech' === e.error ) {
+				return;
+			}
+			if ( 'not-allowed' === e.error || 'service-not-allowed' === e.error ) {
+				showError( i18n.voiceDenied );
+			} else {
+				showError( 'audio-capture' === e.error ? i18n.voiceNoMic : i18n.voiceError );
+			}
+		};
+		current.onend = () => {
+			if ( current === recognition ) {
+				recognition = null;
+				syncVoice( false );
+			}
+		};
+
+		showError( '' );
+		try {
+			current.start();
+		} catch ( e ) {
+			showError( i18n.voiceError );
+			return;
+		}
+		recognition = current;
+		syncVoice( true );
+	};
+
+	// Без поддержки браузера или без HTTPS кнопка остаётся скрытой.
+	if ( voiceBtn && Recognition && false !== window.isSecureContext ) {
+		voiceBtn.hidden = false;
+		voiceBtn.addEventListener( 'click', () => {
+			if ( recognition ) {
+				// stop(), а не abort(): последняя фраза ещё успеет распознаться.
+				recognition.stop();
+			} else if ( ! sendBtn.disabled ) {
+				startVoice();
+			}
+		} );
+		// Посетитель начал печатать сам (или вставил эмодзи) — диктовка не должна затирать правки.
+		textarea.addEventListener( 'input', cancelVoice );
+	}
+
 	/* ---------- Отправка ---------- */
 
 	const autosize = () => {
 		textarea.style.height = 'auto';
-		textarea.style.height = Math.min( textarea.scrollHeight, 140 ) + 'px';
+		// scrollHeight не учитывает рамку: без поправки у поля появляется лишняя прокрутка.
+		const border = textarea.offsetHeight - textarea.clientHeight;
+		textarea.style.height = Math.min( textarea.scrollHeight + border, 140 ) + 'px';
 	};
 	textarea.addEventListener( 'input', autosize );
 	textarea.addEventListener( 'keydown', ( e ) => {
@@ -464,6 +714,7 @@
 			return;
 		}
 
+		cancelVoice();
 		const pending = bubble( 'user', text, '' );
 		pending.classList.add( 'is-pending' );
 		list.appendChild( pending );

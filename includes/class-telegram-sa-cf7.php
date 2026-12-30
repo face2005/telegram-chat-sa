@@ -59,7 +59,12 @@ final class Telegram_SA_Cf7 {
 		);
 		$text = (string) apply_filters( 'telegram_sa_cf7_message', $text, $form, $submission );
 
-		Telegram_SA_Api::send( $text );
+		if ( '' === trim( $text ) ) {
+			return;
+		}
+
+		// В фоне: CF7 не ждёт Telegram, посетитель получает ответ сразу.
+		Telegram_SA_Api::send_async( $text, array( 'source' => 'cf7' ) );
 	}
 
 	private static function build_message( $form, $submission ): string {
