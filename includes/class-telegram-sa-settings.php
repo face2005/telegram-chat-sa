@@ -183,6 +183,7 @@ JS
 			'chat_subtitle' => sanitize_text_field( wp_unslash( $input['chat_subtitle'] ?? '' ) ),
 			'chat_welcome'  => sanitize_textarea_field( wp_unslash( $input['chat_welcome'] ?? '' ) ),
 			'chat_link'     => esc_url_raw( trim( wp_unslash( $input['chat_link'] ?? '' ) ), array( 'http', 'https', 'tg' ) ),
+			'chat_emoji'    => empty( $input['chat_emoji'] ) ? 0 : 1,
 			'chat_voice'    => empty( $input['chat_voice'] ) ? 0 : 1,
 			'chat_button'   => 'icon' === ( $input['chat_button'] ?? '' ) ? 'icon' : 'text',
 			'chat_label'    => sanitize_text_field( wp_unslash( $input['chat_label'] ?? '' ) ),
@@ -513,6 +514,10 @@ JS
 								<p class="description" style="margin-top:8px"><?php esc_html_e( 'Replies are accepted only from the chats listed in Chat ID. The webhook works only on a public site with HTTPS, not on a local one.', 'telegram-sa' ); ?></p>
 							</div>
 						</td>
+					</tr>
+					<tr>
+						<th scope="row"><?php esc_html_e( 'Emoji', 'telegram-sa' ); ?></th>
+						<td><label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[chat_emoji]" value="1" <?php checked( $o['chat_emoji'] ); ?>> <?php esc_html_e( 'Show the emoji button in the message field', 'telegram-sa' ); ?></label></td>
 					</tr>
 					<tr>
 						<th scope="row"><?php esc_html_e( 'Voice input', 'telegram-sa' ); ?></th>

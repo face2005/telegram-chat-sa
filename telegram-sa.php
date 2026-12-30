@@ -3,7 +3,7 @@
  * Plugin Name:       Telegram Chat SA
  * Plugin URI:        https://shapoval.agency
  * Description:       Online chat with Telegram on your site, plus Contact Form 7 requests, new WooCommerce orders and the [telegram_sa_form] form.
- * Version:           1.10.2
+ * Version:           1.10.3
  * Author:            Shapoval Agency
  * Author URI:        https://shapoval.agency
  * Requires PHP:      7.4
@@ -17,7 +17,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'TELEGRAM_SA_VERSION', '1.10.2' );
+define( 'TELEGRAM_SA_VERSION', '1.10.3' );
 define( 'TELEGRAM_SA_FILE', __FILE__ );
 define( 'TELEGRAM_SA_DIR', plugin_dir_path( __FILE__ ) );
 define( 'TELEGRAM_SA_URL', plugin_dir_url( __FILE__ ) );
@@ -49,6 +49,7 @@ function telegram_sa_defaults(): array {
 		'chat_subtitle' => __( 'We usually reply within a few minutes', 'telegram-sa' ),
 		'chat_welcome'  => __( 'Welcome! Write your question — a manager will reply right here in this window.', 'telegram-sa' ),
 		'chat_link'     => '',
+		'chat_emoji'    => 1, // Кнопка эмодзи в поле сообщения.
 		'chat_voice'    => 0, // Голосовой ввод: кнопка микрофона в поле сообщения.
 		'chat_button'   => 'text', // text — иконка и текст, icon — только иконка.
 		'chat_label'    => __( 'Telegram chat', 'telegram-sa' ),

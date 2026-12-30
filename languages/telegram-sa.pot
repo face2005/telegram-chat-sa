@@ -557,3 +557,9 @@ msgstr ""
 
 msgid "Listening…"
 msgstr ""
+
+msgid "Emoji"
+msgstr ""
+
+msgid "Show the emoji button in the message field"
+msgstr ""

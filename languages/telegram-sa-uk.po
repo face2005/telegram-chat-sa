@@ -557,3 +557,9 @@ msgstr "Голосове введення зараз недоступне. На�
 
 msgid "Listening…"
 msgstr "Слухаю…"
+
+msgid "Emoji"
+msgstr "Емодзі"
+
+msgid "Show the emoji button in the message field"
+msgstr "Показувати кнопку емодзі в полі повідомлення"

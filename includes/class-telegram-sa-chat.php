@@ -745,10 +745,10 @@ final class Telegram_SA_Chat {
 	}
 
 	/**
-	 * Кнопка выбора эмодзи в поле ввода. Отключить: add_filter( 'telegram_sa_chat_emoji', '__return_false' );
+	 * Кнопка выбора эмодзи в поле ввода: включается в настройках, фильтр telegram_sa_chat_emoji имеет приоритет.
 	 */
 	private static function emoji_enabled(): bool {
-		return (bool) apply_filters( 'telegram_sa_chat_emoji', true );
+		return (bool) apply_filters( 'telegram_sa_chat_emoji', ! empty( telegram_sa_options()['chat_emoji'] ) );
 	}
 
 	public static function render(): void {
